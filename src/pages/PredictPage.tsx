@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, Navigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Lock, Zap, Trophy, Copy, Check, Users } from 'lucide-react'
 import { toast } from 'sonner'
@@ -31,10 +31,6 @@ export default function PredictPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [codeCopied, setCodeCopied] = useState(false)
-
-  useEffect(() => {
-    if (!isAuthenticated()) navigate(`/join?roomId=${roomId}`)
-  }, [navigate, roomId])
 
   const { data: room } = useQuery({
     queryKey: ['room', roomId],
@@ -120,6 +116,8 @@ export default function PredictPage() {
 
   // Group stage: further group by group letter
   const groupLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L']
+
+  if (!isAuthenticated()) return <Navigate to={`/join?roomId=${roomId}`} replace />
 
   return (
     <Layout>
