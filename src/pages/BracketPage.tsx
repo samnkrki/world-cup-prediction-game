@@ -3,6 +3,7 @@ import { useParams, useNavigate, Navigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Lock, Save, Zap, Trophy, Copy, Check, Users } from 'lucide-react'
 import { toast } from 'sonner'
+import { motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import Layout from '@/components/Layout'
 import { getMatches, getMyBracket, saveBracket, getRoom } from '@/lib/api'
@@ -241,24 +242,35 @@ export default function BracketPage() {
     <Layout>
       <div className="max-w-2xl mx-auto px-4 py-10">
         {/* Mode tabs */}
-        <div className="flex gap-1 bg-white/5 border border-white/10 rounded-full p-1 mb-8 w-fit">
-          <button
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          className="flex gap-1 bg-white/5 border border-white/10 rounded-full p-1 mb-8 w-fit"
+        >
+          <motion.button
+            whileTap={{ scale: 0.95 }}
             onClick={() => navigate(`/room/${roomId}/predict`)}
             className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-semibold text-white/50 hover:text-white transition-colors"
           >
             <Zap className="w-3.5 h-3.5" />
             Match-by-Match
-          </button>
+          </motion.button>
           <button className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-semibold bg-yellow-400 text-black">
             <Trophy className="w-3.5 h-3.5" />
             Bracket
           </button>
-        </div>
+        </motion.div>
 
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 mb-2 flex-wrap">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
+          className="flex items-start justify-between gap-4 mb-2 flex-wrap"
+        >
           <div>
-            <h1 className="text-2xl font-black text-white">{room?.name ?? 'Bracket Prediction'}</h1>
+            <h1 className="font-display text-4xl text-white">{room?.name ?? 'Bracket Prediction'}</h1>
             <p className="text-white/40 text-sm mt-1">
               Pick group winners, finalists, and the champion before the tournament.
             </p>
@@ -299,7 +311,7 @@ export default function BracketPage() {
               <span className="text-white/20 text-[10px]">Locks 1 hr before first match starts</span>
             </div>
           )}
-        </div>
+        </motion.div>
 
         {/* Progress bar */}
         <div className="h-1.5 bg-white/10 rounded-full mb-8 overflow-hidden">
@@ -325,7 +337,12 @@ export default function BracketPage() {
         </div>
 
         {/* Group stage picks */}
-        <section className="mb-10">
+        <motion.section
+          className="mb-10"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+        >
           <h2 className="text-sm font-bold text-white/60 uppercase tracking-wider mb-4">
             Group Stage — Pick Winner &amp; Runner-up
           </h2>
@@ -346,10 +363,15 @@ export default function BracketPage() {
               )
             })}
           </div>
-        </section>
+        </motion.section>
 
         {/* R32 */}
-        <section className="mb-10">
+        <motion.section
+          className="mb-10"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        >
           <div className="flex items-center gap-3 mb-4">
             <h2 className="text-sm font-bold text-white/60 uppercase tracking-wider">Round of 32</h2>
             <span className="text-xs text-white/30">{bracket.r32Picks.filter(Boolean).length}/16</span>
@@ -374,11 +396,16 @@ export default function BracketPage() {
               />
             ))}
           </div>
-        </section>
+        </motion.section>
 
         {/* R16 */}
         {bracket.r32Picks.some(Boolean) && (
-          <section className="mb-10">
+          <motion.section
+            className="mb-10"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          >
             <div className="flex items-center gap-3 mb-4">
               <h2 className="text-sm font-bold text-white/60 uppercase tracking-wider">Round of 16</h2>
               <span className="text-xs text-white/30">{bracket.r16Picks.filter(Boolean).length}/8</span>
@@ -396,12 +423,17 @@ export default function BracketPage() {
                 />
               ))}
             </div>
-          </section>
+          </motion.section>
         )}
 
         {/* QF */}
         {bracket.r16Picks.some(Boolean) && (
-          <section className="mb-10">
+          <motion.section
+            className="mb-10"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          >
             <div className="flex items-center gap-3 mb-4">
               <h2 className="text-sm font-bold text-white/60 uppercase tracking-wider">Quarter-Finals</h2>
               <span className="text-xs text-white/30">{bracket.qfPicks.filter(Boolean).length}/4</span>
@@ -419,12 +451,17 @@ export default function BracketPage() {
                 />
               ))}
             </div>
-          </section>
+          </motion.section>
         )}
 
         {/* SF */}
         {bracket.qfPicks.some(Boolean) && (
-          <section className="mb-10">
+          <motion.section
+            className="mb-10"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          >
             <div className="flex items-center gap-3 mb-4">
               <h2 className="text-sm font-bold text-white/60 uppercase tracking-wider">Semi-Finals</h2>
               <span className="text-xs text-white/30">{bracket.sfPicks.filter(Boolean).length}/2</span>
@@ -442,12 +479,17 @@ export default function BracketPage() {
                 />
               ))}
             </div>
-          </section>
+          </motion.section>
         )}
 
         {/* Champion + 3rd */}
         {bracket.sfPicks.some(Boolean) && (
-          <section className="mb-10">
+          <motion.section
+            className="mb-10"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          >
             <h2 className="text-sm font-bold text-white/60 uppercase tracking-wider mb-4">
               Champion &amp; Third Place
             </h2>
@@ -483,7 +525,7 @@ export default function BracketPage() {
                 </div>
               </div>
             </div>
-          </section>
+          </motion.section>
         )}
       </div>
     </Layout>
@@ -529,7 +571,7 @@ function GroupPicker({ group, teams, winner, runnerUp, locked, onPick }: GroupPi
                 onClick={() => onPick('runnerUp', isRunner ? '' : team)}
                 className={`text-[10px] px-2 py-0.5 rounded font-bold transition-colors ${
                   isRunner
-                    ? 'bg-blue-400 text-black'
+                    ? 'bg-white/30 text-white'
                     : 'bg-white/10 text-white/30 hover:bg-white/20 disabled:opacity-30 disabled:cursor-not-allowed'
                 }`}
               >

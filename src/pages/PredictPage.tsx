@@ -154,7 +154,7 @@ export default function PredictPage() {
           className="flex items-center justify-between mb-6 gap-4 flex-wrap"
         >
           <div>
-            <h1 className="text-2xl font-black text-white">{room?.name ?? '…'}</h1>
+            <h1 className="font-display text-4xl text-white">{room?.name ?? '…'}</h1>
             <p className="text-white/40 text-sm mt-0.5">
               Tap a team flag to predict. Locks 1 hr before kickoff.
             </p>
