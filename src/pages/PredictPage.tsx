@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useParams, useNavigate, Navigate } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Lock, Zap, Trophy, Copy, Check, Users } from 'lucide-react'
 import { toast } from 'sonner'
@@ -7,7 +7,6 @@ import { motion } from 'framer-motion'
 import confetti from 'canvas-confetti'
 import Layout from '@/components/Layout'
 import { getMatches, getMyPredictions, upsertPrediction, deletePrediction, getRoom } from '@/lib/api'
-import { isAuthenticated } from '@/lib/auth'
 import { TeamFlag } from '@/components/ui/TeamFlag'
 import type { WcMatch, WcOutcome, WcPrediction, WcMatchStage } from '@/types'
 import { STAGE_LABEL, POINTS_BY_STAGE } from '@/types'
@@ -121,8 +120,6 @@ export default function PredictPage() {
 
   // Group stage: further group by group letter
   const groupLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L']
-
-  if (!isAuthenticated()) return <Navigate to={`/join?roomId=${roomId}`} replace />
 
   return (
     <Layout>

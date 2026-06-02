@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, useNavigate, Navigate } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Lock, Save, Zap, Trophy, Copy, Check, Users } from 'lucide-react'
 import { toast } from 'sonner'
@@ -7,7 +7,6 @@ import { motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import Layout from '@/components/Layout'
 import { getMatches, getMyBracket, saveBracket, getRoom } from '@/lib/api'
-import { isAuthenticated } from '@/lib/auth'
 import { TeamFlag } from '@/components/ui/TeamFlag'
 import { BRACKET_POINTS } from '@/types'
 import type { WcMatch, GroupStagePick } from '@/types'
@@ -235,8 +234,6 @@ export default function BracketPage() {
       (bracket.thirdPick ? 1 : 0)
     return Math.round((filled / total) * 100)
   }
-
-  if (!isAuthenticated()) return <Navigate to={`/join?roomId=${roomId}`} replace />
 
   return (
     <Layout>
