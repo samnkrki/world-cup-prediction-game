@@ -48,8 +48,13 @@ export default function PredictPage() {
     queryFn: () => getMyPredictions(),
   })
 
-  const { mutate: predict } = useMutation({
-    mutationFn: ({ matchId, outcome }: { matchId: string; outcome: WcOutcome | null }) =>
+  const { mutate: predict } = useMutation<
+    { prediction: WcPrediction } | { ok: boolean },
+    Error,
+    { matchId: string; outcome: WcOutcome | null },
+    { previous: { predictions: WcPrediction[] } | undefined }
+  >({
+    mutationFn: ({ matchId, outcome }) =>
       outcome ? upsertPrediction(matchId, outcome) : deletePrediction(matchId),
     onMutate: async ({ matchId, outcome }) => {
       await qc.cancelQueries({ queryKey: ['predictions'] })
