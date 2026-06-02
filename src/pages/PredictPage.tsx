@@ -16,14 +16,14 @@ const stageContainerVariants = {
   hidden: {},
   show: {
     transition: {
-      staggerChildren: 0.04,
+      staggerChildren: 0.015,
     },
   },
 }
 
 const matchItemVariants = {
-  hidden: { opacity: 0, y: 16 },
-  show: { opacity: 1, y: 0 },
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.2 } },
 }
 
 export default function PredictPage() {
@@ -278,23 +278,13 @@ function MatchCard({ match, prediction, pending, onPick }: MatchCardProps) {
   const wrong = completed && picked && picked !== match.outcome
 
   return (
-    <motion.div
-      whileHover={{ scale: 1.02, transition: { duration: 0.15 } }}
-      whileTap={{ scale: 0.97 }}
-      animate={correct ? {
-        boxShadow: [
-          '0 0 0px rgba(34,197,94,0)',
-          '0 0 20px rgba(34,197,94,0.4)',
-          '0 0 0px rgba(34,197,94,0)',
-        ],
-      } : {}}
-      transition={correct ? { duration: 1.5 } : {}}
-      key={String(correct)}
-      className={`rounded-xl border px-4 py-3 transition-colors ${
+    <div
+      className={`rounded-xl border px-4 py-3 transition-colors hover:scale-[1.01] ${
         correct ? 'bg-green-500/10 border-green-500/30' :
         wrong   ? 'bg-red-500/10 border-red-500/20' :
-                  'bg-white/5 border-white/10'
+                  'bg-white/5 border-white/10 hover:bg-white/8'
       }`}
+      style={{ transition: 'transform 0.15s, background-color 0.15s' }}
     >
       {/* Kickoff + venue */}
       <div className="flex items-center justify-between mb-3">
@@ -359,7 +349,7 @@ function MatchCard({ match, prediction, pending, onPick }: MatchCardProps) {
           {match.homeGoals} – {match.awayGoals}
         </div>
       )}
-    </motion.div>
+    </div>
   )
 }
 
@@ -373,11 +363,10 @@ interface TeamButtonProps {
 
 function TeamButton({ team, active, disabled, onClick, resultHighlight }: TeamButtonProps) {
   return (
-    <motion.button
-      whileTap={disabled ? {} : { scale: 0.95 }}
+    <button
       onClick={onClick}
       disabled={disabled}
-      className={`flex-1 flex flex-col items-center gap-1 py-2 px-2 rounded-xl text-xs font-semibold transition-all ${
+      className={`flex-1 flex flex-col items-center gap-1 py-2 px-2 rounded-xl text-xs font-semibold transition-all active:scale-95 ${
         active
           ? 'bg-yellow-400/20 border border-yellow-400/50 text-yellow-300 scale-[1.03]'
           : resultHighlight
@@ -387,6 +376,6 @@ function TeamButton({ team, active, disabled, onClick, resultHighlight }: TeamBu
     >
       <TeamFlag team={team} size={40} className="w-8 h-6 rounded" />
       <span className="truncate w-full text-center">{team}</span>
-    </motion.button>
+    </button>
   )
 }

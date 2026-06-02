@@ -24,7 +24,7 @@ export default function Layout({ children }: LayoutProps) {
 
   return (
     <div className="min-h-screen text-white relative">
-      <FloatingFlags />
+      {!location.pathname.includes('/predict') && <FloatingFlags />}
       <nav
         className="bg-[#0a0f1e]/90 backdrop-blur-xl sticky top-0 z-50"
         style={{ borderBottom: '1px solid rgba(250,204,21,0.15)' }}
