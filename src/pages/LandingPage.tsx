@@ -65,6 +65,16 @@ export default function LandingPage() {
         <div className="pointer-events-none absolute left-1/2 top-1/3 -translate-x-1/2 -translate-y-1/2 w-150 h-75 bg-yellow-400/10 blur-[80px] rounded-full" />
 
         <div className="animate-in fade-in-0 slide-in-from-bottom-6 duration-500 relative">
+          <a
+            href="https://world-cup-prediction-game.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 bg-yellow-400/10 hover:bg-yellow-400/20 border border-yellow-400/30 text-yellow-400 text-xs font-semibold px-4 py-1.5 rounded-full mb-5 transition-colors"
+          >
+            <span className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" />
+            Live at world-cup-prediction-game.vercel.app
+            <span className="text-yellow-400/50">↗</span>
+          </a>
           <div className="text-5xl mb-4 drop-shadow-[0_0_30px_rgba(250,204,21,0.5)]">🏆</div>
           <h1 className="font-display text-[64px] sm:text-[88px] leading-none mb-3">
             <span className="text-white block">WORLD CUP</span>
