@@ -12,8 +12,9 @@ function seededRand(seed: number) {
 }
 
 export default function FloatingFlags() {
-  const items = useMemo(() =>
-    FLAG_LIST.map((url, i) => ({
+  const items = useMemo(() => {
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 800
+    return FLAG_LIST.map((url, i) => ({
       url,
       left: seededRand(i * 7) * 100,
       startY: seededRand(i * 13) * 120,
@@ -22,11 +23,13 @@ export default function FloatingFlags() {
       delay: -(seededRand(i * 11) * 40),
       xDrift: (seededRand(i * 17) - 0.5) * 120,
       opacity: 0.15 + seededRand(i * 19) * 0.15,
-    })), [])
+      yTarget: -vh * 0.7,
+    }))
+  }, [])
 
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden z-0" aria-hidden>
-      {items.map(({ url, left, startY, size, duration, delay, xDrift, opacity }, i) => (
+      {items.map(({ url, left, startY, size, duration, delay, xDrift, opacity, yTarget }, i) => (
         <motion.img
           key={i}
           src={url}
@@ -36,7 +39,7 @@ export default function FloatingFlags() {
           initial={{ opacity: 0, y: 0, x: 0 }}
           animate={{
             opacity: [0, opacity, opacity, 0],
-            y: [0, -window.innerHeight * 0.7],
+            y: [0, yTarget],
             x: [0, xDrift],
           }}
           transition={{

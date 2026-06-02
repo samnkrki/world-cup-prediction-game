@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useDebounce } from '@/hooks/useDebounce'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { ShieldCheck, RefreshCw, Trophy, Zap, CheckCircle, AlertCircle, ChevronDown, ChevronUp, Users, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -368,6 +369,7 @@ export default function AdminPage() {
   const [tab, setTab] = useState<'matches' | 'rooms' | 'users' | 'tools'>('matches')
   const [stageFilter, setStageFilter] = useState('')
   const [userSearch, setUserSearch] = useState('')
+  const debouncedUserSearch = useDebounce(userSearch, 400)
 
   const handleAuth = (t: string) => {
     sessionStorage.setItem(ADMIN_TOKEN_KEY, t)
@@ -387,9 +389,10 @@ export default function AdminPage() {
   })
 
   const { data: usersData, isLoading: usersLoading } = useQuery({
-    queryKey: ['admin-users', userSearch],
-    queryFn: () => adminGetUsers(token, 1, userSearch),
+    queryKey: ['admin-users', debouncedUserSearch],
+    queryFn: () => adminGetUsers(token, 1, debouncedUserSearch),
     enabled: !!token && tab === 'users',
+    staleTime: 10_000,
   })
 
   const seedMut = useMutation({

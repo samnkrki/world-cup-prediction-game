@@ -100,7 +100,7 @@ export default function BracketPage() {
     queryFn: () => getMatches(),
   })
 
-  const { data: myBracket } = useQuery({
+  const { data: myBracket, isLoading: bracketLoading } = useQuery({
     queryKey: ['bracket'],
     queryFn: () => getMyBracket(),
   })
@@ -122,6 +122,7 @@ export default function BracketPage() {
   }, [myBracket])
 
   const isLocked = myBracket?.bracket?.isLocked ?? false
+  const bracketReady = !bracketLoading
 
   const { mutate: save, isPending } = useMutation({
     mutationFn: () => saveBracket({ ...bracket }),
@@ -299,7 +300,7 @@ export default function BracketPage() {
             <div className="flex flex-col items-end gap-1 flex-none">
               <Button
                 onClick={() => save()}
-                disabled={isPending}
+                disabled={isPending || !bracketReady}
                 className="bg-yellow-400 text-black hover:bg-yellow-300 font-bold rounded-full"
               >
                 <Save className="w-4 h-4 mr-1.5" />
@@ -354,7 +355,7 @@ export default function BracketPage() {
                   teams={teams}
                   winner={pick.winner}
                   runnerUp={pick.runnerUp}
-                  locked={isLocked}
+                  locked={isLocked || !bracketReady}
                   onPick={(role, team) => setGroupPick(group, role, team)}
                 />
               )
@@ -383,7 +384,7 @@ export default function BracketPage() {
                 home={m.home}
                 away={m.away}
                 pick={m.pick}
-                locked={isLocked}
+                locked={isLocked || !bracketReady}
                 isTbd={(!m.home && !m.homeIsThird) || (!m.away && !m.awayIsThird)}
                 homeIsThird={m.homeIsThird}
                 awayIsThird={m.awayIsThird}
@@ -414,7 +415,7 @@ export default function BracketPage() {
                   home={m.home}
                   away={m.away}
                   pick={m.pick}
-                  locked={isLocked}
+                  locked={isLocked || !bracketReady}
                   isTbd={!m.home || !m.away}
                   onPick={team => setKoPick('r16Picks', i, team)}
                 />
@@ -442,7 +443,7 @@ export default function BracketPage() {
                   home={m.home}
                   away={m.away}
                   pick={m.pick}
-                  locked={isLocked}
+                  locked={isLocked || !bracketReady}
                   isTbd={!m.home || !m.away}
                   onPick={team => setKoPick('qfPicks', i, team)}
                 />
@@ -470,7 +471,7 @@ export default function BracketPage() {
                   home={m.home}
                   away={m.away}
                   pick={m.pick}
-                  locked={isLocked}
+                  locked={isLocked || !bracketReady}
                   isTbd={!m.home || !m.away}
                   onPick={team => setKoPick('sfPicks', i, team)}
                 />
@@ -499,8 +500,8 @@ export default function BracketPage() {
                       key={team}
                       team={team}
                       active={bracket.finalPick === team}
-                      locked={isLocked}
-                      onClick={() => !isLocked && setBracket(b => ({ ...b, finalPick: team }))}
+                      locked={isLocked || !bracketReady}
+                      onClick={() => !isLocked && bracketReady && setBracket(b => ({ ...b, finalPick: team }))}
                     />
                   ))}
                 </div>
@@ -515,8 +516,8 @@ export default function BracketPage() {
                         key={team}
                         team={team}
                         active={bracket.thirdPick === team}
-                        locked={isLocked}
-                        onClick={() => !isLocked && setBracket(b => ({ ...b, thirdPick: team }))}
+                        locked={isLocked || !bracketReady}
+                        onClick={() => !isLocked && bracketReady && setBracket(b => ({ ...b, thirdPick: team }))}
                       />
                     ))}
                 </div>

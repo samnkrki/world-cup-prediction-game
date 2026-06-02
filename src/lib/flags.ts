@@ -108,6 +108,7 @@ export function getTeamFlag(teamName: string): string {
  */
 export function getFlagUrl(teamName: string, width: 20 | 40 | 80 | 160 = 40): string | null {
   const iso = getIsoCode(teamName)
-  if (!iso) return null
+  // flagcdn.com image API does not support subdivision codes (e.g. gb-eng, gb-sct)
+  if (!iso || iso.includes('-')) return null
   return `https://flagcdn.com/w${width}/${iso.toLowerCase()}.png`
 }
