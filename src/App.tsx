@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
+import { useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from '@/components/ui/sonner'
 import { isAuthenticated } from '@/lib/auth'
@@ -13,12 +14,6 @@ import GlobalLeaderboardPage from '@/pages/GlobalLeaderboardPage'
 import BracketPage from '@/pages/BracketPage'
 import AdminPage from '@/pages/AdminPage'
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { retry: 1, staleTime: 30_000 },
-  },
-})
-
 /** Redirects to /join?roomId=X before the protected page mounts (no hooks violation) */
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { roomId } = useParams()
@@ -29,6 +24,12 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  const [queryClient] = useState(() => new QueryClient({
+    defaultOptions: {
+      queries: { retry: 1, staleTime: 30_000 },
+    },
+  }))
+
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
