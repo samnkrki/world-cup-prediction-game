@@ -116,7 +116,7 @@ export default function RoomPage() {
   }
 
   if (roomError) {
-    const is404 = roomErr instanceof Error && roomErr.message.toLowerCase().includes('not found')
+    const is404 = roomErr instanceof Error && (roomErr as Error & { status?: number }).status === 404
     return (
       <Layout>
         <div className="max-w-2xl mx-auto px-4 py-24 text-center">
@@ -323,6 +323,9 @@ export default function RoomPage() {
               animate="show"
             >
               <AnimatePresence initial={false}>
+              {lb.entries.length === 0 && (
+                <p className="text-white/30 text-center py-10 text-sm">No members yet.</p>
+              )}
               {lb.entries.map((entry, i) => (
                 <motion.div
                   key={entry.email}

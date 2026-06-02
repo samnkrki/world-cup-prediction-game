@@ -27,7 +27,9 @@ async function request<T>(
       authExpiredEvent.dispatchEvent(new Event('expired'))
     }
     const err = await res.json().catch(() => ({ message: res.statusText }))
-    throw new Error((err as { message?: string }).message ?? res.statusText)
+    const error = new Error((err as { message?: string }).message ?? res.statusText) as Error & { status: number }
+    error.status = res.status
+    throw error
   }
   return res.json() as Promise<T>
 }

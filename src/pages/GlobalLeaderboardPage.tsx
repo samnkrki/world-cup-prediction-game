@@ -81,6 +81,9 @@ export default function GlobalLeaderboardPage() {
                 animate="show"
                 exit={{ opacity: 0, transition: { duration: 0.15 } }}
               >
+                {data.entries.length === 0 && (
+                  <p className="text-white/30 text-center py-10 text-sm">No players yet.</p>
+                )}
                 {data.entries.map(entry => (
                   <motion.div
                     key={entry.email}

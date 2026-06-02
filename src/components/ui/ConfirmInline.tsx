@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 
 interface ConfirmInlineProps {
@@ -23,6 +23,18 @@ export function ConfirmInline({
   disabled,
 }: ConfirmInlineProps) {
   const [open, setOpen] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const handler = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [open])
 
   if (!open) {
     return (
@@ -40,6 +52,7 @@ export function ConfirmInline({
 
   return (
     <AnimatePresence>
+      <div ref={containerRef}>
       <motion.div
         initial={{ opacity: 0, scale: 0.92 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -65,6 +78,7 @@ export function ConfirmInline({
           {confirmLabel}
         </button>
       </motion.div>
+      </div>
     </AnimatePresence>
   )
 }
