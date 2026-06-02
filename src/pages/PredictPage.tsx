@@ -83,6 +83,9 @@ export default function PredictPage() {
   // Track which correct predictions have already fired confetti
   const celebratedRef = useRef<Set<string>>(new Set())
 
+  const matchesLoading = !matchData
+  const predsLoading = !predData
+
   const matches = matchData?.matches ?? []
   const predictions = predData?.predictions ?? []
   const predMap = new Map(predictions.map((p: WcPrediction) => [p.matchId, p]))
@@ -180,6 +183,20 @@ export default function PredictPage() {
           )}
         </motion.div>
 
+        {(matchesLoading || predsLoading) && (
+          <div className="space-y-3">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="animate-pulse rounded-xl border border-white/10 bg-white/5 px-4 py-5" style={{ opacity: 1 - i * 0.12 }}>
+                <div className="flex gap-3 items-center">
+                  <div className="flex-1 h-12 bg-white/10 rounded-xl" />
+                  <div className="w-12 h-6 bg-white/10 rounded" />
+                  <div className="flex-1 h-12 bg-white/10 rounded-xl" />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
         {byStage.map(({ stage, matches: stageMatches }, stageIndex) => (
           <section key={stage} className="mb-10">
             <motion.h2
@@ -273,6 +290,7 @@ function MatchCard({ match, prediction, pending, onPick }: MatchCardProps) {
 
   const homeTeam = match.homeTeam ?? 'TBD'
   const awayTeam = match.awayTeam ?? 'TBD'
+  const teamsUnknown = !match.homeTeam || !match.awayTeam
 
   const correct = completed && picked && picked === match.outcome
   const wrong = completed && picked && picked !== match.outcome
@@ -297,12 +315,15 @@ function MatchCard({ match, prediction, pending, onPick }: MatchCardProps) {
       </div>
 
       {/* Teams + picker */}
+      {teamsUnknown && (
+        <div className="text-xs text-white/30 text-center py-2 italic">Teams TBD — predictions open once confirmed</div>
+      )}
       <div className="flex items-center gap-2">
         {/* Home team */}
         <TeamButton
           team={homeTeam}
           active={picked === 'HOME'}
-          disabled={locked || pending || completed}
+          disabled={locked || pending || completed || teamsUnknown}
           onClick={() => onPick('HOME')}
           resultHighlight={completed ? match.outcome === 'HOME' : null}
         />
@@ -311,7 +332,7 @@ function MatchCard({ match, prediction, pending, onPick }: MatchCardProps) {
         {canDraw && (
           <motion.button
             whileTap={{ scale: 0.95 }}
-            disabled={locked || pending || completed}
+            disabled={locked || pending || completed || teamsUnknown}
             onClick={() => onPick('DRAW')}
             className={`flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
               picked === 'DRAW'
@@ -327,7 +348,7 @@ function MatchCard({ match, prediction, pending, onPick }: MatchCardProps) {
         <TeamButton
           team={awayTeam}
           active={picked === 'AWAY'}
-          disabled={locked || pending || completed}
+          disabled={locked || pending || completed || teamsUnknown}
           onClick={() => onPick('AWAY')}
           resultHighlight={completed ? match.outcome === 'AWAY' : null}
         />

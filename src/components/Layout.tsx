@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Globe, LogOut, Music, VolumeX, Trophy } from 'lucide-react'
 import FloatingFlags from '@/components/FloatingFlags'
@@ -5,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useAudio } from '@/hooks/useAudio'
 import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
+import { authExpiredEvent } from '@/lib/api'
 
 interface LayoutProps {
   children: React.ReactNode
@@ -14,6 +16,18 @@ export default function Layout({ children }: LayoutProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const { email, authed, logout } = useAuth()
+
+  useEffect(() => {
+    const handler = () => {
+      logout()
+      toast.error('Session expired — please sign in again', {
+        action: { label: 'Sign In', onClick: () => navigate('/join') },
+        duration: 8000,
+      })
+    }
+    authExpiredEvent.addEventListener('expired', handler)
+    return () => authExpiredEvent.removeEventListener('expired', handler)
+  }, [logout, navigate])
   const { playing, toggle: toggleMusic } = useAudio()
 
   const handleLogout = () => {

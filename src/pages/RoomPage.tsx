@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { Medal, Users, Share2, Zap, Trophy, Copy, Check } from 'lucide-react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Medal, Users, Share2, Zap, Trophy, Copy, Check, RefreshCw, Trash2, UserMinus } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import Layout from '@/components/Layout'
-import { getRoom, getRoomLeaderboard } from '@/lib/api'
-import { isAuthenticated } from '@/lib/auth'
+import { getRoom, getRoomLeaderboard, regenerateInviteCode, deleteRoom, removeMember } from '@/lib/api'
+import { isAuthenticated, getEmail } from '@/lib/auth'
 import { toast } from 'sonner'
 
 const listVariants = {
@@ -59,9 +59,42 @@ export default function RoomPage() {
   const hasAnimated = useRef(false)
   if (lb?.entries && !hasAnimated.current) hasAnimated.current = true
 
+  const myEmail = getEmail()
+  const isCreator = !!room && !!myEmail && room.createdBy === myEmail
+  const qc = useQueryClient()
+
+  const { mutate: regenCode, isPending: regenPending } = useMutation({
+    mutationFn: () => regenerateInviteCode(roomId!),
+    onSuccess: ({ inviteCode }) => {
+      qc.setQueryData(['room', roomId], (old: typeof room) => old ? { ...old, inviteCode } : old)
+      toast.success(`New code: ${inviteCode}`)
+    },
+    onError: (e: Error) => toast.error(e.message),
+  })
+
+  const { mutate: doDeleteRoom, isPending: deletePending } = useMutation({
+    mutationFn: () => deleteRoom(roomId!),
+    onSuccess: () => { toast.success('Room deleted'); navigate('/') },
+    onError: (e: Error) => toast.error(e.message),
+  })
+
+  const { mutate: kickMember } = useMutation({
+    mutationFn: (email: string) => removeMember(roomId!, email),
+    onSuccess: (_, email) => {
+      qc.invalidateQueries({ queryKey: ['leaderboard', 'room', roomId] })
+      qc.setQueryData(['room', roomId], (old: typeof room) =>
+        old ? { ...old, memberCount: old.memberCount - 1 } : old
+      )
+      toast.success(`Removed ${email}`)
+    },
+    onError: (e: Error) => toast.error(e.message),
+  })
+
   const shareRoom = () => {
-    navigator.clipboard.writeText(window.location.href)
-    toast.success('Link copied!')
+    const base = window.location.origin
+    const link = `${base}/join?inviteCode=${room?.inviteCode ?? ''}`
+    navigator.clipboard.writeText(link)
+    toast.success('Invite link copied!')
   }
 
   if (roomPending) {
@@ -212,6 +245,44 @@ export default function RoomPage() {
           </div>
         </motion.div>
 
+        {/* Creator controls */}
+        {isCreator && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.1 }}
+            className="mb-6 p-4 rounded-xl border border-yellow-400/20 bg-yellow-400/5"
+          >
+            <div className="text-xs font-bold text-yellow-400 uppercase tracking-widest mb-3">Room Controls</div>
+            <div className="flex gap-2 flex-wrap">
+              <motion.div whileTap={{ scale: 0.95 }}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={regenPending}
+                  onClick={() => confirm('Regenerate invite code? Old code stops working.') && regenCode()}
+                  className="border-white/20 text-white/60 hover:bg-white/10 rounded-full text-xs gap-1.5"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Regenerate Code
+                </Button>
+              </motion.div>
+              <motion.div whileTap={{ scale: 0.95 }}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={deletePending}
+                  onClick={() => confirm(`Delete "${room?.name}"? This cannot be undone.`) && doDeleteRoom()}
+                  className="border-red-400/30 text-red-400/70 hover:bg-red-400/10 hover:text-red-400 rounded-full text-xs gap-1.5"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Delete Room
+                </Button>
+              </motion.div>
+            </div>
+          </motion.div>
+        )}
+
         {/* Leaderboard */}
         <div>
           <h2 className="text-sm font-semibold text-white/40 uppercase tracking-wider mb-4">
@@ -246,7 +317,9 @@ export default function RoomPage() {
                   whileHover={{ scale: 1.02, transition: { duration: 0.15 } }}
                   whileTap={{ scale: 0.97 }}
                   className={`flex items-center gap-4 rounded-xl px-4 py-3 border transition-colors ${
-                    i === 0
+                    entry.isMe
+                      ? 'bg-yellow-400/10 border-yellow-400/40 ring-1 ring-yellow-400/20'
+                      : i === 0
                       ? 'card-gradient-border glow-yellow'
                       : i === 1
                       ? 'bg-white/5 border-slate-300/20'
@@ -272,16 +345,27 @@ export default function RoomPage() {
                     </div>
                     <div className="text-white/30 text-xs">{entry.email}</div>
                   </div>
-                  <div className="font-black text-yellow-400 tabular-nums">
-                    <motion.span
-                      key={entry.totalPoints}
-                      initial={{ opacity: 0, scale: 0.5 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ duration: 0.3 }}
-                    >
-                      {entry.totalPoints}
-                    </motion.span>
-                    <span className="text-white/30 font-normal text-xs ml-1">pts</span>
+                  <div className="flex items-center gap-2">
+                    <div className="font-black text-yellow-400 tabular-nums">
+                      <motion.span
+                        key={entry.totalPoints}
+                        initial={{ opacity: 0, scale: 0.5 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ duration: 0.3 }}
+                      >
+                        {entry.totalPoints}
+                      </motion.span>
+                      <span className="text-white/30 font-normal text-xs ml-1">pts</span>
+                    </div>
+                    {isCreator && entry.email !== myEmail && (
+                      <button
+                        onClick={() => confirm(`Remove ${entry.displayName}?`) && kickMember(entry.email)}
+                        className="p-1 rounded text-white/20 hover:text-red-400 hover:bg-red-400/10 transition-colors"
+                        title="Remove member"
+                      >
+                        <UserMinus className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </motion.div>
               ))}

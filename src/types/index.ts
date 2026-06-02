@@ -33,6 +33,7 @@ export interface WcRoom {
   inviteCode: string
   memberCount: number
   isPublic: boolean
+  createdBy?: string
 }
 
 export interface LeaderboardEntry {
@@ -40,6 +41,7 @@ export interface LeaderboardEntry {
   displayName: string
   email: string // masked: j***@gmail.com
   totalPoints: number
+  isMe?: boolean
 }
 
 export interface WcMembership {

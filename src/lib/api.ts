@@ -1,7 +1,10 @@
-import { getToken } from './auth'
+import { getToken, clearToken } from './auth'
 import type { WcMatch, WcPrediction, WcRoom, LeaderboardEntry, WcOutcome } from '@/types'
 
 const BASE = import.meta.env.VITE_API_URL
+
+// Fired when backend returns 401 — token expired or invalid
+export const authExpiredEvent = new EventTarget()
 
 async function request<T>(
   path: string,
@@ -18,6 +21,10 @@ async function request<T>(
   }
   const res = await fetch(`${BASE}${path}`, { ...init, headers })
   if (!res.ok) {
+    if (res.status === 401 && auth) {
+      clearToken()
+      authExpiredEvent.dispatchEvent(new Event('expired'))
+    }
     const err = await res.json().catch(() => ({ message: res.statusText }))
     throw new Error((err as { message?: string }).message ?? res.statusText)
   }
@@ -90,9 +97,31 @@ export function leaveRoom(roomId: string) {
   })
 }
 
+export function deleteRoom(roomId: string) {
+  return request<{ ok: boolean }>(`/api/wc/rooms/${roomId}?action=delete-room`, {
+    method: 'DELETE',
+    auth: true,
+  })
+}
+
+export function regenerateInviteCode(roomId: string) {
+  return request<{ inviteCode: string }>(`/api/wc/rooms/${roomId}?action=regenerate-code`, {
+    method: 'PATCH',
+    auth: true,
+  })
+}
+
+export function removeMember(roomId: string, memberEmail: string) {
+  return request<{ ok: boolean }>(`/api/wc/rooms/${roomId}/members/${encodeURIComponent(memberEmail)}`, {
+    method: 'DELETE',
+    auth: true,
+  })
+}
+
 export function getRoomLeaderboard(roomId: string, page = 1) {
   return request<{ entries: LeaderboardEntry[]; hasMore: boolean }>(
-    `/api/wc/rooms/${roomId}/leaderboard?page=${page}`
+    `/api/wc/rooms/${roomId}/leaderboard?page=${page}`,
+    { auth: true }
   )
 }
 
