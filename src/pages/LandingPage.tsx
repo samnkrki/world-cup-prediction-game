@@ -9,9 +9,10 @@ import Layout from '@/components/Layout'
 import { searchRooms, getMatches, getMyRooms, leaveRoom } from '@/lib/api'
 import { toast } from 'sonner'
 import { TeamFlag } from '@/components/ui/TeamFlag'
+import { ConfirmInline } from '@/components/ui/ConfirmInline'
 import type { WcRoom, WcMatch } from '@/types'
 import { useDebounce } from '@/hooks/useDebounce'
-import { isAuthenticated } from '@/lib/auth'
+import { isAuthenticated, getEmail } from '@/lib/auth'
 
 
 export default function LandingPage() {
@@ -266,9 +267,10 @@ function RoomCard({ room }: { room: WcRoom }) {
   )
 }
 
-function MyRoomCard({ room }: { room: WcRoom & { totalPoints: number } }) {
+function MyRoomCard({ room }: { room: WcRoom & { totalPoints: number; createdBy: string } }) {
   const navigate = useNavigate()
   const qc = useQueryClient()
+  const isCreator = room.createdBy === getEmail()
 
   const goToRoom = () => {
     // Pre-populate cache so RoomPage never shows "not found" on fresh nav
@@ -317,17 +319,22 @@ function MyRoomCard({ room }: { room: WcRoom & { totalPoints: number } }) {
         >
           ⚡ Predict
         </motion.button>
-        <motion.button
-          whileTap={{ scale: 0.93 }}
-          onClick={(e) => {
-            e.stopPropagation()
-            if (confirm(`Leave "${room.name}"?`)) leave()
-          }}
-          disabled={isPending}
-          className="text-xs font-bold px-3 py-1.5 rounded-full text-white/20 hover:text-red-400 hover:bg-red-400/10 transition-colors disabled:opacity-40"
-        >
-          Leave
-        </motion.button>
+        {!isCreator && (
+          <ConfirmInline
+            message="Leave?"
+            confirmLabel="Leave"
+            onConfirm={leave}
+            disabled={isPending}
+          >
+            <motion.button
+              whileTap={{ scale: 0.93 }}
+              disabled={isPending}
+              className="text-xs font-bold px-3 py-1.5 rounded-full text-white/20 hover:text-red-400 hover:bg-red-400/10 transition-colors disabled:opacity-40"
+            >
+              Leave
+            </motion.button>
+          </ConfirmInline>
+        )}
       </div>
     </div>
   )

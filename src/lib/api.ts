@@ -84,7 +84,7 @@ export function joinRoom(roomId: string, inviteCode: string, displayName: string
 }
 
 export function getMyRooms() {
-  return request<{ rooms: Array<WcRoom & { totalPoints: number; joinedAt: string }> }>(
+  return request<{ rooms: Array<WcRoom & { totalPoints: number; joinedAt: string; createdBy: string }> }>(
     '/api/wc/rooms/mine',
     { auth: true }
   )

@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Medal, Users, Share2, Zap, Trophy, Copy, Check, RefreshCw, Trash2, UserMinus } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '@/components/ui/button'
+import { ConfirmInline } from '@/components/ui/ConfirmInline'
 import Layout from '@/components/Layout'
 import { getRoom, getRoomLeaderboard, regenerateInviteCode, deleteRoom, removeMember } from '@/lib/api'
 import { isAuthenticated, getEmail } from '@/lib/auth'
@@ -255,30 +256,43 @@ export default function RoomPage() {
           >
             <div className="text-xs font-bold text-yellow-400 uppercase tracking-widest mb-3">Room Controls</div>
             <div className="flex gap-2 flex-wrap">
-              <motion.div whileTap={{ scale: 0.95 }}>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={regenPending}
-                  onClick={() => confirm('Regenerate invite code? Old code stops working.') && regenCode()}
-                  className="border-white/20 text-white/60 hover:bg-white/10 rounded-full text-xs gap-1.5"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  Regenerate Code
-                </Button>
-              </motion.div>
-              <motion.div whileTap={{ scale: 0.95 }}>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={deletePending}
-                  onClick={() => confirm(`Delete "${room?.name}"? This cannot be undone.`) && doDeleteRoom()}
-                  className="border-red-400/30 text-red-400/70 hover:bg-red-400/10 hover:text-red-400 rounded-full text-xs gap-1.5"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete Room
-                </Button>
-              </motion.div>
+              <ConfirmInline
+                message="Old code stops working."
+                confirmLabel="Regenerate"
+                confirmClass="text-yellow-400 hover:bg-yellow-400/10"
+                onConfirm={regenCode}
+                disabled={regenPending}
+              >
+                <motion.div whileTap={{ scale: 0.95 }}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={regenPending}
+                    className="border-white/20 text-white/60 hover:bg-white/10 rounded-full text-xs gap-1.5 pointer-events-none"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    Regenerate Code
+                  </Button>
+                </motion.div>
+              </ConfirmInline>
+              <ConfirmInline
+                message="Cannot be undone."
+                confirmLabel="Delete"
+                onConfirm={doDeleteRoom}
+                disabled={deletePending}
+              >
+                <motion.div whileTap={{ scale: 0.95 }}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={deletePending}
+                    className="border-red-400/30 text-red-400/70 hover:bg-red-400/10 hover:text-red-400 rounded-full text-xs gap-1.5 pointer-events-none"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete Room
+                  </Button>
+                </motion.div>
+              </ConfirmInline>
             </div>
           </motion.div>
         )}
@@ -358,13 +372,18 @@ export default function RoomPage() {
                       <span className="text-white/30 font-normal text-xs ml-1">pts</span>
                     </div>
                     {isCreator && entry.email !== myEmail && (
-                      <button
-                        onClick={() => confirm(`Remove ${entry.displayName}?`) && kickMember(entry.email)}
-                        className="p-1 rounded text-white/20 hover:text-red-400 hover:bg-red-400/10 transition-colors"
-                        title="Remove member"
+                      <ConfirmInline
+                        message={`Remove ${entry.displayName}?`}
+                        confirmLabel="Remove"
+                        onConfirm={() => kickMember(entry.email)}
                       >
-                        <UserMinus className="w-3.5 h-3.5" />
-                      </button>
+                        <button
+                          className="p-1 rounded text-white/20 hover:text-red-400 hover:bg-red-400/10 transition-colors"
+                          title="Remove member"
+                        >
+                          <UserMinus className="w-3.5 h-3.5" />
+                        </button>
+                      </ConfirmInline>
                     )}
                   </div>
                 </motion.div>
