@@ -40,12 +40,14 @@ export default function JoinPage() {
       return room
     },
     onSuccess: (room) => {
-      navigate(
-        `/verify?roomId=${room.id}` +
-        `&email=${encodeURIComponent(form.email)}` +
-        `&inviteCode=${encodeURIComponent(room.inviteCode)}` +
-        `&displayName=${encodeURIComponent(form.displayName)}`
-      )
+      navigate('/verify', {
+        state: {
+          roomId: room.id,
+          email: form.email,
+          inviteCode: room.inviteCode,
+          displayName: form.displayName,
+        },
+      })
     },
     onError: (err: Error) => toast.error(err.message),
   })

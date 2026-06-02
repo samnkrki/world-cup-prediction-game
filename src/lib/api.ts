@@ -1,7 +1,8 @@
 import { getToken, clearToken } from './auth'
 import type { WcMatch, WcPrediction, WcRoom, LeaderboardEntry, WcOutcome } from '@/types'
 
-const BASE = import.meta.env.VITE_API_URL
+const BASE: string = import.meta.env.VITE_API_URL
+if (!BASE) throw new Error('VITE_API_URL is not set. Copy .env.example to .env and fill in the backend URL.')
 
 // Fired when backend returns 401 — token expired or invalid
 export const authExpiredEvent = new EventTarget()

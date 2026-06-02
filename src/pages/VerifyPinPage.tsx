@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useLocation, Navigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { motion } from 'framer-motion'
@@ -8,16 +8,25 @@ import Layout from '@/components/Layout'
 import { verifyPin, joinRoom } from '@/lib/api'
 import { useAuth } from '@/hooks/useAuth'
 
+interface VerifyState {
+  roomId: string
+  email: string
+  inviteCode: string
+  displayName: string
+}
+
 export default function VerifyPinPage() {
   const navigate = useNavigate()
-  const [params] = useSearchParams()
-  const roomId = params.get('roomId') ?? ''
-  const email = params.get('email') ?? ''
-  const inviteCode = params.get('inviteCode') ?? ''
-  const displayName = params.get('displayName') ?? ''
+  const location = useLocation()
+  const state = (location.state ?? {}) as Partial<VerifyState>
+  const roomId = state.roomId ?? ''
+  const email = state.email ?? ''
+  const inviteCode = state.inviteCode ?? ''
+  const displayName = state.displayName ?? ''
   const { login } = useAuth()
 
   const [digits, setDigits] = useState(['', '', '', '', ''])
+  const digitsRef = useRef(digits)
   const [shake, setShake] = useState(false)
   const refs = [
     useRef<HTMLInputElement>(null),
@@ -52,6 +61,7 @@ export default function VerifyPinPage() {
     if (!/^\d?$/.test(val)) return
     const next = [...digits]
     next[i] = val
+    digitsRef.current = next
     setDigits(next)
     if (val && i < 4) refs[i + 1].current?.focus()
     if (val && i === 4) {
@@ -67,6 +77,9 @@ export default function VerifyPinPage() {
   }
 
   const pin = digits.join('')
+  const getCurrentPin = () => digitsRef.current.join('')
+
+  if (!roomId || !email) return <Navigate to="/join" replace />
 
   return (
     <Layout>
@@ -127,7 +140,7 @@ export default function VerifyPinPage() {
 
             <motion.div whileTap={{ scale: 0.95 }}>
               <Button
-                onClick={() => mutate(pin)}
+                onClick={() => mutate(getCurrentPin())}
                 disabled={isPending || pin.length < 5}
                 className="btn-gold w-full rounded-full disabled:opacity-60"
               >
