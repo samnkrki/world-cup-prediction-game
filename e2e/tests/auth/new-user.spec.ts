@@ -53,11 +53,15 @@ test('1.6 correct PIN auto-submits on 5th digit and navigates to /predict', asyn
   // Request PIN first
   await page.goto('/login')
   await page.getByPlaceholder('your@email.com').fill(newEmail)
-  await page.waitForTimeout(900)
-  // New user, may or may not need display name (user created in test 1.5)
+  // Wait for check-email response — button enables once returning or username shown
+  await page.waitForFunction(
+    () => document.body.innerText.includes('Welcome back') || document.querySelector('input[placeholder="Pick a username"]') !== null,
+    { timeout: 5_000 }
+  ).catch(() => {})
   const displayInput = page.getByPlaceholder('Pick a username')
   const isNew = await displayInput.isVisible().catch(() => false)
   if (isNew) await displayInput.fill(displayName)
+  await page.getByRole('button', { name: /Get PIN/i }).waitFor({ state: 'enabled', timeout: 5_000 })
   await page.getByRole('button', { name: /Get PIN/i }).click()
   await page.waitForURL('**/verify')
 

@@ -63,12 +63,16 @@ export async function loginViaUI(
 ): Promise<void> {
   await page.goto('/login')
   await page.getByPlaceholder('your@email.com').fill(email)
-  // wait for debounce (600ms) + API response
-  await page.waitForTimeout(900)
+  // Wait for check-email response
+  await page.waitForFunction(
+    () => document.body.innerText.includes('Welcome back') || document.querySelector('input[placeholder="Pick a username"]') !== null,
+    { timeout: 5_000 }
+  ).catch(() => {})
 
   if (opts.displayName) {
     await page.getByPlaceholder('Pick a username').fill(opts.displayName)
   }
+  await page.getByRole('button', { name: /Get PIN/i }).waitFor({ state: 'enabled', timeout: 5_000 })
   await page.getByRole('button', { name: /Get PIN/i }).click()
   await page.waitForURL('**/verify')
 
