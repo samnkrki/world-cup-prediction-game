@@ -186,6 +186,27 @@ export function adminScoreBrackets(adminToken: string) {
   )
 }
 
+export function adminReset(adminToken: string, resetMatches = false) {
+  return adminRequest<{
+    usersReset: number
+    predictionsReset: number
+    bracketsReset: number
+    matchesReset: number
+  }>(
+    '/api/wc/admin/reset',
+    { method: 'POST', body: JSON.stringify({ resetMatches }) },
+    adminToken
+  )
+}
+
+export function adminCompute(adminToken: string) {
+  return adminRequest<{ updatedPredictions: number; scoredBrackets: number }>(
+    '/api/wc/admin/compute',
+    { method: 'POST' },
+    adminToken
+  )
+}
+
 // ---- Global leaderboard ----
 export function getGlobalLeaderboard(page = 1, search = '') {
   const qs = new URLSearchParams({ page: String(page), ...(search && { search }) })

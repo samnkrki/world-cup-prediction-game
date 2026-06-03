@@ -15,6 +15,8 @@ import {
   adminSyncLive,
   adminGetRooms,
   adminGetUsers,
+  adminReset,
+  adminCompute,
 } from '@/lib/api'
 import { TeamFlag } from '@/components/ui/TeamFlag'
 import type { WcMatch } from '@/types'
@@ -426,6 +428,18 @@ export default function AdminPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const resetMut = useMutation({
+    mutationFn: (resetMatches: boolean) => adminReset(token, resetMatches),
+    onSuccess: d => toast.success(`Reset: ${d.usersReset} users, ${d.predictionsReset} predictions, ${d.bracketsReset} brackets${d.matchesReset ? `, ${d.matchesReset} matches` : ''}`),
+    onError: (e: Error) => toast.error(e.message),
+  })
+
+  const computeMut = useMutation({
+    mutationFn: () => adminCompute(token),
+    onSuccess: d => toast.success(`Computed: ${d.updatedPredictions} predictions, ${d.scoredBrackets} brackets`),
+    onError: (e: Error) => toast.error(e.message),
+  })
+
   if (!token) return <TokenGate onAuth={handleAuth} />
 
   const matches = (data?.matches ?? []) as (WcMatch & { isLocked: boolean })[]
@@ -666,6 +680,47 @@ export default function AdminPage() {
                 <p className="text-red-400 text-sm mt-2 flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5" />
                   {(scoreMut.error as Error).message}
+                </p>
+              )}
+            </div>
+
+            {/* Reset + Compute */}
+            <div className="rounded-xl border border-red-500/30 bg-red-500/5 p-5">
+              <h3 className="font-bold text-red-400 mb-1">Testing Tools</h3>
+              <p className="text-white/40 text-sm mb-4">
+                <strong className="text-white/60">Reset</strong> clears all points and scores.
+                <strong className="text-white/60"> Compute</strong> re-scores everything from current match results.
+              </p>
+              <div className="flex gap-2 flex-wrap">
+                <Button
+                  variant="outline"
+                  className="border-red-500/40 text-red-400 hover:bg-red-500/10 font-semibold"
+                  disabled={resetMut.isPending || computeMut.isPending}
+                  onClick={() => resetMut.mutate(false)}
+                >
+                  {resetMut.isPending ? <><RefreshCw className="w-4 h-4 mr-2 animate-spin" />Resetting…</> : 'Reset Points'}
+                </Button>
+                <Button
+                  variant="outline"
+                  className="border-red-500/40 text-red-400 hover:bg-red-500/10 font-semibold"
+                  disabled={resetMut.isPending || computeMut.isPending}
+                  onClick={() => resetMut.mutate(true)}
+                >
+                  Reset + Matches
+                </Button>
+                <Button
+                  variant="outline"
+                  className="border-yellow-400/40 text-yellow-400 hover:bg-yellow-400/10 font-semibold"
+                  disabled={computeMut.isPending || resetMut.isPending}
+                  onClick={() => computeMut.mutate()}
+                >
+                  {computeMut.isPending ? <><RefreshCw className="w-4 h-4 mr-2 animate-spin" />Computing…</> : 'Compute All'}
+                </Button>
+              </div>
+              {(resetMut.isSuccess || computeMut.isSuccess) && (
+                <p className="text-green-400 text-sm mt-2 flex items-center gap-1">
+                  <CheckCircle className="w-3.5 h-3.5" />
+                  Done
                 </p>
               )}
             </div>
