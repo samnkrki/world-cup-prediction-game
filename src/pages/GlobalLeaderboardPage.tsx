@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Search, Medal } from 'lucide-react'
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { Search, Medal, RefreshCw } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
 import Layout from '@/components/Layout'
 import { getGlobalLeaderboard } from '@/lib/api'
 import { useDebounce } from '@/hooks/useDebounce'
@@ -32,10 +33,20 @@ export default function GlobalLeaderboardPage() {
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebounce(search, 400)
 
-  const { data, isLoading } = useQuery({
+  const {
+    data,
+    isLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
     queryKey: ['leaderboard', 'global', debouncedSearch],
-    queryFn: () => getGlobalLeaderboard(1, debouncedSearch),
+    queryFn: ({ pageParam }) => getGlobalLeaderboard(pageParam, debouncedSearch),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
   })
+
+  const entries = data?.pages.flatMap(p => p.entries) ?? []
 
   return (
     <Layout>
@@ -47,7 +58,7 @@ export default function GlobalLeaderboardPage() {
         >
           <div className="text-5xl mb-3 text-center">🌍</div>
           <h1 className="font-display text-6xl text-center text-white mb-1">LEADERBOARD</h1>
-          <p className="text-white/40 text-center text-sm mb-8">All predictors, all rooms</p>
+          <p className="text-white/40 text-center text-sm mb-8">All predictors, ranked globally</p>
 
           <div className="relative mb-6">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
@@ -72,7 +83,7 @@ export default function GlobalLeaderboardPage() {
           )}
 
           <AnimatePresence mode="wait">
-            {data?.entries && (
+            {!isLoading && (
               <motion.div
                 key={debouncedSearch}
                 className="space-y-2"
@@ -81,10 +92,10 @@ export default function GlobalLeaderboardPage() {
                 animate="show"
                 exit={{ opacity: 0, transition: { duration: 0.15 } }}
               >
-                {data.entries.length === 0 && (
+                {entries.length === 0 && (
                   <p className="text-white/30 text-center py-10 text-sm">No players yet.</p>
                 )}
-                {data.entries.map(entry => (
+                {entries.map(entry => (
                   <motion.div
                     key={entry.email}
                     variants={rowVariants}
@@ -122,6 +133,23 @@ export default function GlobalLeaderboardPage() {
                     </div>
                   </motion.div>
                 ))}
+
+                {hasNextPage && (
+                  <div className="pt-4 flex justify-center">
+                    <Button
+                      variant="outline"
+                      className="border-white/20 text-white/60 hover:bg-white/10"
+                      disabled={isFetchingNextPage}
+                      onClick={() => fetchNextPage()}
+                    >
+                      {isFetchingNextPage ? (
+                        <><RefreshCw className="w-4 h-4 mr-2 animate-spin" />Loading…</>
+                      ) : (
+                        'Load more'
+                      )}
+                    </Button>
+                  </div>
+                )}
               </motion.div>
             )}
           </AnimatePresence>

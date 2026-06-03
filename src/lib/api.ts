@@ -35,10 +35,14 @@ async function request<T>(
 }
 
 // ---- Auth ----
-export function requestPin(email: string, displayName: string) {
+export function checkEmail(email: string) {
+  return request<{ exists: boolean }>(`/api/wc/auth/check-email?email=${encodeURIComponent(email)}`)
+}
+
+export function requestPin(email: string, displayName?: string) {
   return request('/api/wc/auth/request-pin', {
     method: 'POST',
-    body: JSON.stringify({ email, displayName }),
+    body: JSON.stringify({ email, ...(displayName && { displayName }) }),
   })
 }
 
@@ -91,6 +95,22 @@ export function saveBracket(body: Omit<import('@/types').BracketPick, 'id' | 'em
   })
 }
 
+export type BracketResults = {
+  groupWinners: Record<string, { winner: string; runnerUp: string }>
+  r16Qualifiers: string[]
+  qfQualifiers: string[]
+  sfQualifiers: string[]
+  finalists: string[]
+  thirdPlace: string | null
+  champion: string | null
+}
+
+export function getBracketResults() {
+  return request<{ results: BracketResults; pointsAwarded: number | null }>('/api/wc/bracket/results', {
+    auth: true,
+  })
+}
+
 // ---- Admin ----
 function adminRequest<T>(path: string, options: RequestInit = {}, adminToken: string): Promise<T> {
   return request<T>(path, {
@@ -103,16 +123,26 @@ export function adminSeed(adminToken: string) {
   return adminRequest<{ upserted: number }>('/api/wc/admin/seed', { method: 'POST' }, adminToken)
 }
 
+export function adminPopulateR32(adminToken: string) {
+  return adminRequest<{ updated: number; message: string }>('/api/wc/admin/populate-r32', { method: 'POST' }, adminToken)
+}
+
 export function adminRecordResult(
   matchId: string,
-  homeGoals: number,
-  awayGoals: number,
+  outcome: 'HOME' | 'AWAY' | 'DRAW',
   adminToken: string,
-  outcomeOverride?: 'HOME' | 'AWAY'
 ) {
   return adminRequest<{ updatedPredictions: number }>(
     `/api/wc/matches/${matchId}/result`,
-    { method: 'POST', body: JSON.stringify({ homeGoals, awayGoals, ...(outcomeOverride && { outcomeOverride }) }) },
+    { method: 'POST', body: JSON.stringify({ outcome }) },
+    adminToken
+  )
+}
+
+export function adminResetMatch(matchId: string, adminToken: string) {
+  return adminRequest<{ updatedPredictions: number }>(
+    `/api/wc/matches/${matchId}/reset`,
+    { method: 'POST' },
     adminToken
   )
 }
@@ -129,8 +159,16 @@ export function adminUpdateMatch(
   )
 }
 
-export function adminGetUsers(adminToken: string, page = 1, search = '') {
-  const qs = new URLSearchParams({ page: String(page), ...(search && { search }) })
+export function adminDeleteUser(email: string, adminToken: string) {
+  return adminRequest<{ deleted: boolean; email: string }>(
+    `/api/wc/admin/users/${encodeURIComponent(email)}`,
+    { method: 'DELETE' },
+    adminToken
+  )
+}
+
+export function adminGetUsers(adminToken: string, cursor?: string, search = '') {
+  const qs = new URLSearchParams({ ...(cursor && { cursor }), ...(search && { search }) })
   return adminRequest<{
     users: Array<{
       email: string
@@ -150,7 +188,7 @@ export function adminGetUsers(adminToken: string, page = 1, search = '') {
         pointsAwarded: number | null
       }>
     }>
-    hasMore: boolean
+    nextCursor: string | null
     total: number
   }>(`/api/wc/admin/users?${qs}`, {}, adminToken)
 }
@@ -200,17 +238,25 @@ export function adminReset(adminToken: string, resetMatches = false) {
 }
 
 export function adminCompute(adminToken: string) {
-  return adminRequest<{ updatedPredictions: number; scoredBrackets: number }>(
+  return adminRequest<{ updatedPredictions: number }>(
     '/api/wc/admin/compute',
     { method: 'POST' },
     adminToken
   )
 }
 
+export function adminPopulateKO(stage: 'R16' | 'QF' | 'SF' | 'FINAL_THIRD', adminToken: string) {
+  return adminRequest<{ updated: number; message: string }>(
+    '/api/wc/admin/populate-ko',
+    { method: 'POST', body: JSON.stringify({ stage }) },
+    adminToken
+  )
+}
+
 // ---- Global leaderboard ----
-export function getGlobalLeaderboard(page = 1, search = '') {
-  const qs = new URLSearchParams({ page: String(page), ...(search && { search }) })
-  return request<{ entries: LeaderboardEntry[]; hasMore: boolean }>(
+export function getGlobalLeaderboard(cursor?: string, search = '') {
+  const qs = new URLSearchParams({ ...(cursor && { cursor }), ...(search && { search }) })
+  return request<{ entries: LeaderboardEntry[]; nextCursor: string | null }>(
     `/api/wc/leaderboard?${qs}`
   )
 }
