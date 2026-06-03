@@ -16,7 +16,11 @@ test.afterAll(async () => {
 async function goToVerify(page: Parameters<typeof fillPinInputs>[0]) {
   await page.goto('/login')
   await page.getByPlaceholder('your@email.com').fill(pinErrorEmail)
-  await page.waitForTimeout(900)
+  await page.waitForFunction(
+    () => document.body.innerText.includes('Welcome back') || document.querySelector('input[placeholder="Pick a username"]') !== null,
+    { timeout: 5_000 }
+  ).catch(() => {})
+  await expect(page.getByRole('button', { name: /Get PIN/i })).toBeEnabled({ timeout: 5_000 })
   await page.getByRole('button', { name: /Get PIN/i }).click()
   await page.waitForURL('**/verify')
 }
@@ -87,16 +91,17 @@ test('3.7 shake animation container exists in DOM', async ({ page, verifyPage })
 })
 
 test('3.8 expired PIN (simulate by directly calling verify after delete) shows no active PIN error', async ({ page }) => {
-  // Request a fresh PIN then immediately try wrong PIN 5 times to lock it
-  // Then verify the correct PIN fails with "no active PIN" or "too many attempts"
-  await goToVerify(page)
   // Submit wrong PIN 5 times to exhaust attempts
+  await goToVerify(page)
+  const pinInputs = page.locator('input[inputmode="numeric"]')
   for (let i = 0; i < 5; i++) {
     await fillPinInputs(page, '00000')
-    await page.waitForTimeout(300)
-    // Clear and continue if inputs were cleared by error handler
-    const val = await verifyPage.pinInputs.first().inputValue()
-    if (val !== '') await verifyPage.clearAllInputs()
+    await page.waitForTimeout(400)
+    // Clear inputs if error handler didn't clear them
+    const val = await pinInputs.first().inputValue().catch(() => '')
+    if (val !== '') {
+      for (let j = 0; j < 5; j++) await pinInputs.nth(j).fill('')
+    }
   }
   // After 5 wrong attempts, expect a "too many attempts" toast
   await expect(page.locator('[data-sonner-toast]')).toBeVisible({ timeout: 5_000 })

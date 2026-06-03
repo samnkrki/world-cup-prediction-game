@@ -24,11 +24,15 @@ test('4.1 6th PIN request within 1 hour shows rate-limit error toast', async ({ 
   // Now try a 6th time via the UI
   await page.goto('/login')
   await page.getByPlaceholder('your@email.com').fill(rateLimitEmail)
-  await page.waitForTimeout(900)
+  await page.waitForFunction(
+    () => document.body.innerText.includes('Welcome back') || document.querySelector('input[placeholder="Pick a username"]') !== null,
+    { timeout: 5_000 }
+  ).catch(() => {})
   // No display name needed (user created by first request above)
   const displayInput = page.getByPlaceholder('Pick a username')
   const isNew = await displayInput.isVisible().catch(() => false)
   if (isNew) await displayInput.fill(rateLimitName)
+  await expect(page.getByRole('button', { name: /Get PIN/i })).toBeEnabled({ timeout: 5_000 })
   await page.getByRole('button', { name: /Get PIN/i }).click()
 
   // Should show a rate-limit error toast (not navigate to /verify)

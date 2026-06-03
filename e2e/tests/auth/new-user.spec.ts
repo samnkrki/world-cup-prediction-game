@@ -61,7 +61,7 @@ test('1.6 correct PIN auto-submits on 5th digit and navigates to /predict', asyn
   const displayInput = page.getByPlaceholder('Pick a username')
   const isNew = await displayInput.isVisible().catch(() => false)
   if (isNew) await displayInput.fill(displayName)
-  await page.getByRole('button', { name: /Get PIN/i }).waitFor({ state: 'enabled', timeout: 5_000 })
+  await expect(page.getByRole('button', { name: /Get PIN/i })).toBeEnabled({ timeout: 5_000 })
   await page.getByRole('button', { name: /Get PIN/i }).click()
   await page.waitForURL('**/verify')
 

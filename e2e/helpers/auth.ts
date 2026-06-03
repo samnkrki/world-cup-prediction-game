@@ -1,5 +1,5 @@
 import { createHmac } from 'crypto'
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
 const API = process.env.E2E_API_URL!
 const HMAC_SECRET = process.env.WC_HMAC_SECRET!
@@ -72,7 +72,7 @@ export async function loginViaUI(
   if (opts.displayName) {
     await page.getByPlaceholder('Pick a username').fill(opts.displayName)
   }
-  await page.getByRole('button', { name: /Get PIN/i }).waitFor({ state: 'enabled', timeout: 5_000 })
+  await expect(page.getByRole('button', { name: /Get PIN/i })).toBeEnabled({ timeout: 5_000 })
   await page.getByRole('button', { name: /Get PIN/i }).click()
   await page.waitForURL('**/verify')
 
