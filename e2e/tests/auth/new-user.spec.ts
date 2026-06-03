@@ -1,0 +1,91 @@
+import { test, expect } from '../../fixtures/test'
+import { computePin, fillPinInputs, loginViaUI } from '../../helpers/auth'
+import { testEmail, testDisplayName } from '../../helpers/data'
+import { adminApi } from '../../helpers/admin'
+
+const newEmail = testEmail('new-user')
+const displayName = testDisplayName('NewUser')
+
+test.afterAll(async () => {
+  await adminApi.deleteUser(newEmail).catch(() => {})
+})
+
+test('1.1 email field shows no status before input', async ({ loginPage }) => {
+  await loginPage.goto()
+  await expect(loginPage.welcomeBackMessage).not.toBeVisible()
+  await expect(loginPage.displayNameInput).not.toBeVisible()
+})
+
+test('1.2 invalid email format does not trigger checkEmail', async ({ loginPage, page }) => {
+  await loginPage.goto()
+  const requests: string[] = []
+  page.on('request', r => {
+    if (r.url().includes('check-email')) requests.push(r.url())
+  })
+  await loginPage.emailInput.fill('notanemail')
+  await page.waitForTimeout(900)
+  expect(requests).toHaveLength(0)
+})
+
+test('1.3 valid new email shows username field', async ({ loginPage }) => {
+  await loginPage.goto()
+  await loginPage.enterEmail(newEmail)
+  await expect(loginPage.displayNameInput).toBeVisible()
+})
+
+test('1.4 submit disabled if username is empty', async ({ loginPage }) => {
+  await loginPage.goto()
+  await loginPage.enterEmail(newEmail)
+  // Display name appears but is empty — button should be disabled
+  await expect(loginPage.submitButton).toBeDisabled()
+})
+
+test('1.5 submit navigates to /verify and shows email on page', async ({ loginPage, page }) => {
+  await loginPage.goto()
+  await loginPage.enterEmail(newEmail)
+  await loginPage.displayNameInput.fill(displayName)
+  await loginPage.submitButton.click()
+  await page.waitForURL('**/verify')
+  await expect(page.getByText(newEmail)).toBeVisible()
+})
+
+test('1.6 correct PIN auto-submits on 5th digit and navigates to /predict', async ({ page }) => {
+  // Request PIN first
+  await page.goto('/login')
+  await page.getByPlaceholder('your@email.com').fill(newEmail)
+  await page.waitForTimeout(900)
+  // New user, may or may not need display name (user created in test 1.5)
+  const displayInput = page.getByPlaceholder('Pick a username')
+  const isNew = await displayInput.isVisible().catch(() => false)
+  if (isNew) await displayInput.fill(displayName)
+  await page.getByRole('button', { name: /Get PIN/i }).click()
+  await page.waitForURL('**/verify')
+
+  const pin = computePin(newEmail)
+  await fillPinInputs(page, pin)
+  // Should auto-submit on 5th digit
+  await page.waitForURL('**/predict', { timeout: 10_000 })
+})
+
+test('1.7 wcp_token is set in localStorage after login', async ({ page }) => {
+  const token = await page.evaluate(() => localStorage.getItem('wcp_token'))
+  expect(token).toBeTruthy()
+})
+
+test('1.8 user is redirected to /predict after login', async ({ page }) => {
+  expect(page.url()).toContain('/predict')
+})
+
+test('1.9 nav shows user email after login', async ({ layout }) => {
+  const email = await layout.getDisplayedEmail()
+  // email may be truncated but should contain the domain part
+  expect(email).toBeTruthy()
+})
+
+test('1.10 logout clears token and redirects to home', async ({ layout, page }) => {
+  await layout.clickLogout()
+  await page.waitForURL('**/')
+  const token = await page.evaluate(() => localStorage.getItem('wcp_token'))
+  expect(token).toBeNull()
+  await expect(layout.signInLink).toBeVisible()
+})

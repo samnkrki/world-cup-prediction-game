@@ -212,7 +212,6 @@ function MatchRow({ match, allMatches, adminToken, onRefresh }: {
   })
 
   const isCompleted = match.status === 'COMPLETED'
-  const isKoTbd = !match.homeTeam || !match.awayTeam
 
   // Derive selectable teams for manual team override
   const eligibleTeams: string[] = (() => {
@@ -360,7 +359,7 @@ function MatchRow({ match, allMatches, adminToken, onRefresh }: {
             <div>
               <p className="text-white/40 text-xs mb-2 uppercase tracking-wide">Update teams</p>
               <div className="flex items-center gap-2 flex-wrap">
-                <Select value={koHome || undefined} onValueChange={setKoHome}>
+                <Select value={koHome || undefined} onValueChange={v => setKoHome(v ?? '')}>
                   <SelectTrigger className="flex-1 min-w-36 bg-white/5 border-white/20 text-white text-xs">
                     <SelectValue placeholder="Home team" />
                   </SelectTrigger>
@@ -377,7 +376,7 @@ function MatchRow({ match, allMatches, adminToken, onRefresh }: {
                   </SelectContent>
                 </Select>
                 <span className="text-white/30 text-xs">vs</span>
-                <Select value={koAway || undefined} onValueChange={setKoAway}>
+                <Select value={koAway || undefined} onValueChange={v => setKoAway(v ?? '')}>
                   <SelectTrigger className="flex-1 min-w-36 bg-white/5 border-white/20 text-white text-xs">
                     <SelectValue placeholder="Away team" />
                   </SelectTrigger>
@@ -510,7 +509,7 @@ export default function AdminPage() {
 
   const computeMut = useMutation({
     mutationFn: () => adminCompute(token),
-    onSuccess: d => toast.success(`Computed: ${d.updatedPredictions} predictions`),
+    onSuccess: () => toast.success('Recompute started — scores will update in a moment'),
     onError: (e: Error) => toast.error(e.message),
   })
 

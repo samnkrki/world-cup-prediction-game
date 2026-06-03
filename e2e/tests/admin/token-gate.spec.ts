@@ -1,0 +1,53 @@
+import { test, expect } from '../../fixtures/test'
+
+const ADMIN_TOKEN = process.env.E2E_ADMIN_TOKEN!
+
+test('13.1 /not-an-admin shows token gate before entry', async ({ adminPage }) => {
+  await adminPage.goto()
+  await expect(adminPage.tokenInput).toBeVisible()
+  await expect(adminPage.enterButton).toBeVisible()
+})
+
+test('13.2 wrong admin token shows error (does not enter panel)', async ({ adminPage, page }) => {
+  await adminPage.goto()
+  await adminPage.tokenInput.fill('wrong-token-12345')
+  await adminPage.enterButton.click()
+  // Should either stay on gate or show error
+  // Wait a moment then check no admin nav appeared
+  await page.waitForTimeout(2000)
+  const matchesTabVisible = await adminPage.matchesTab.isVisible().catch(() => false)
+  expect(matchesTabVisible).toBe(false)
+})
+
+test('13.3 correct admin token shows admin panel', async ({ adminPage, page }) => {
+  await adminPage.goto()
+  await adminPage.authenticate(ADMIN_TOKEN)
+  await expect(adminPage.matchesTab).toBeVisible()
+  await expect(adminPage.usersTab).toBeVisible()
+  await expect(adminPage.toolsTab).toBeVisible()
+})
+
+test('13.4 admin token persists via sessionStorage on reload', async ({ adminPage, page }) => {
+  await adminPage.goto()
+  await adminPage.authenticate(ADMIN_TOKEN)
+  await page.reload()
+  // SessionStorage is preserved across reload in same tab
+  await expect(adminPage.matchesTab).toBeVisible({ timeout: 5_000 })
+})
+
+test('13.5 Enter key submits token', async ({ adminPage, page }) => {
+  await adminPage.goto()
+  // Clear sessionStorage first
+  await page.evaluate(() => sessionStorage.clear())
+  await page.reload()
+  await adminPage.tokenInput.fill(ADMIN_TOKEN)
+  await page.keyboard.press('Enter')
+  await expect(adminPage.matchesTab).toBeVisible({ timeout: 5_000 })
+})
+
+test('13.6 admin panel shows Matches tab by default', async ({ adminPage }) => {
+  await adminPage.goto()
+  await adminPage.authenticate(ADMIN_TOKEN)
+  // Matches tab should be visible and active
+  await expect(adminPage.matchesTab).toBeVisible()
+})

@@ -238,7 +238,7 @@ export function adminReset(adminToken: string, resetMatches = false) {
 }
 
 export function adminCompute(adminToken: string) {
-  return adminRequest<{ updatedPredictions: number }>(
+  return adminRequest<{ started: boolean }>(
     '/api/wc/admin/compute',
     { method: 'POST' },
     adminToken
