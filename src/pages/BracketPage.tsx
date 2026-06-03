@@ -6,7 +6,8 @@ import { toast } from 'sonner'
 import { motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import Layout from '@/components/Layout'
-import { getMatches, getMyBracket, saveBracket } from '@/lib/api'
+import { getMatches, getMyBracket, saveBracket, getBracketResults } from '@/lib/api'
+import type { BracketResults } from '@/lib/api'
 import { TeamFlag } from '@/components/ui/TeamFlag'
 import { BRACKET_POINTS } from '@/types'
 import type { WcMatch, GroupStagePick } from '@/types'
@@ -96,6 +97,15 @@ export default function BracketPage() {
     queryKey: ['bracket'],
     queryFn: () => getMyBracket(),
   })
+
+  const { data: resultsData } = useQuery({
+    queryKey: ['bracket-results'],
+    queryFn: () => getBracketResults(),
+    staleTime: 60_000,
+  })
+
+  const results = resultsData?.results ?? null
+  const bracketPointsAwarded = resultsData?.pointsAwarded ?? null
 
   useEffect(() => {
     if (myBracket?.bracket) {
@@ -215,10 +225,21 @@ export default function BracketPage() {
     pick: bracket.sfPicks[i] ?? '',
   }))
 
+  // Count R32 slots that need a 3rd-place pick
+  const thirdSlotCount = R32_SLOTS.filter(s => s.home === '3*' || s.away === '3*').length
+
+  const groupStageComplete = bracket.groupPicks.every(p => p.winner && p.runnerUp)
+  const r32Complete = bracket.r32Picks.filter(Boolean).length === 16
+    && bracket.thirdSlotPicks.filter(Boolean).length >= thirdSlotCount
+  const r16Complete = bracket.r16Picks.filter(Boolean).length === 8
+  const qfComplete  = bracket.qfPicks.filter(Boolean).length === 4
+  const sfComplete  = bracket.sfPicks.filter(Boolean).length === 2
+
   const completionPct = () => {
-    const total = GROUPS.length * 2 + 16 + 8 + 4 + 2 + 2
+    const total = GROUPS.length * 2 + thirdSlotCount + 16 + 8 + 4 + 2 + 2
     const filled =
       bracket.groupPicks.filter(p => p.winner && p.runnerUp).length * 2 +
+      bracket.thirdSlotPicks.filter(Boolean).length +
       bracket.r32Picks.filter(Boolean).length +
       bracket.r16Picks.filter(Boolean).length +
       bracket.qfPicks.filter(Boolean).length +
@@ -265,22 +286,10 @@ export default function BracketPage() {
               Pick group winners, finalists, and the champion before the tournament.
             </p>
           </div>
-          {isLocked ? (
+          {isLocked && (
             <div className="flex items-center gap-1.5 text-white/30 text-sm">
               <Lock className="w-4 h-4" />
               Locked
-            </div>
-          ) : (
-            <div className="flex flex-col items-end gap-1 flex-none">
-              <Button
-                onClick={() => save()}
-                disabled={isPending || !bracketReady}
-                className="bg-yellow-400 text-black hover:bg-yellow-300 font-bold rounded-full"
-              >
-                <Save className="w-4 h-4 mr-1.5" />
-                {isPending ? 'Saving…' : 'Save'}
-              </Button>
-              <span className="text-white/20 text-[10px]">Locks 1 hr before first match starts</span>
             </div>
           )}
         </motion.div>
@@ -292,6 +301,14 @@ export default function BracketPage() {
             style={{ width: `${completionPct()}%` }}
           />
         </div>
+
+        {/* Score banner */}
+        {bracketPointsAwarded != null && (
+          <div className="mb-6 rounded-xl border border-yellow-400/30 bg-yellow-400/10 px-4 py-3 flex items-center justify-between">
+            <span className="text-white/60 text-sm">Bracket score</span>
+            <span className="text-yellow-400 font-black text-xl tabular-nums">+{bracketPointsAwarded} pts</span>
+          </div>
+        )}
 
         {/* Points legend */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-10 text-xs">
@@ -308,6 +325,34 @@ export default function BracketPage() {
           ))}
         </div>
 
+        {/* Rules links */}
+        <div className="flex flex-wrap gap-3 mb-8 text-xs text-white/30">
+          <a
+            href="https://en.wikipedia.org/wiki/2026_FIFA_World_Cup_knockout_stage"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-yellow-400 transition-colors underline underline-offset-2"
+          >
+            Bracket structure ↗
+          </a>
+          <a
+            href="https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-yellow-400 transition-colors underline underline-offset-2"
+          >
+            Official FIFA rules ↗
+          </a>
+          <a
+            href="https://worldcuplocaltime.com/world-cup-2026-495-scenarios-round-of-32/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-yellow-400 transition-colors underline underline-offset-2"
+          >
+            3rd-place scenarios ↗
+          </a>
+        </div>
+
         {/* Group stage picks */}
         <motion.section
           className="mb-10"
@@ -322,6 +367,7 @@ export default function BracketPage() {
             {GROUPS.map(group => {
               const teams = teamsByGroup[group] ?? []
               const pick = bracket.groupPicks.find(p => p.group === group)!
+              const actual = results?.groupWinners[group] ?? null
               return (
                 <GroupPicker
                   key={group}
@@ -331,6 +377,7 @@ export default function BracketPage() {
                   runnerUp={pick.runnerUp}
                   locked={isLocked || !bracketReady}
                   onPick={(role, team) => setGroupPick(group, role, team)}
+                  actual={actual}
                 />
               )
             })}
@@ -338,6 +385,7 @@ export default function BracketPage() {
         </motion.section>
 
         {/* R32 */}
+        <StagePlaceholder label="Round of 32" unlockedWhen={groupStageComplete} requiredLabel="Complete all group stage picks first">
         <motion.section
           className="mb-10"
           initial={{ opacity: 0, y: 16 }}
@@ -352,26 +400,34 @@ export default function BracketPage() {
             Slots marked "Pick 3rd" are filled by the 8 best 3rd-place teams — pick your predicted 3rd-place qualifier for each.
           </p>
           <div className="space-y-2">
-            {r32Matchups.map((m, i) => (
-              <KoMatchupRow
-                key={i}
-                home={m.home}
-                away={m.away}
-                pick={m.pick}
-                locked={isLocked || !bracketReady}
-                isTbd={(!m.home && !m.homeIsThird) || (!m.away && !m.awayIsThird)}
-                homeIsThird={m.homeIsThird}
-                awayIsThird={m.awayIsThird}
-                thirdTeams={potentialThirdTeams}
-                onPickThird={team => setThirdSlotPick(i, team)}
-                onPick={team => setKoPick('r32Picks', i, team)}
-              />
-            ))}
+            {r32Matchups.map((m, i) => {
+              const usedThirdTeams = new Set(
+                bracket.thirdSlotPicks.filter((t, j) => t && j !== i)
+              )
+              const availableThirdTeams = potentialThirdTeams.filter(t => !usedThirdTeams.has(t))
+              return (
+                <KoMatchupRow
+                  key={i}
+                  home={m.home}
+                  away={m.away}
+                  pick={m.pick}
+                  locked={isLocked || !bracketReady}
+                  isTbd={(!m.home && !m.homeIsThird) || (!m.away && !m.awayIsThird)}
+                  homeIsThird={m.homeIsThird}
+                  awayIsThird={m.awayIsThird}
+                  thirdTeams={availableThirdTeams}
+                  onPickThird={team => setThirdSlotPick(i, team)}
+                  onPick={team => setKoPick('r32Picks', i, team)}
+                  correctSet={results ? new Set(results.r16Qualifiers) : null}
+                />
+              )
+            })}
           </div>
         </motion.section>
+        </StagePlaceholder>
 
         {/* R16 */}
-        {bracket.r32Picks.some(Boolean) && (
+        <StagePlaceholder label="Round of 16" unlockedWhen={r32Complete} requiredLabel="Complete Round of 32 first">
           <motion.section
             className="mb-10"
             initial={{ opacity: 0, y: 16 }}
@@ -392,14 +448,15 @@ export default function BracketPage() {
                   locked={isLocked || !bracketReady}
                   isTbd={!m.home || !m.away}
                   onPick={team => setKoPick('r16Picks', i, team)}
+                  correctSet={results ? new Set(results.qfQualifiers) : null}
                 />
               ))}
             </div>
           </motion.section>
-        )}
+        </StagePlaceholder>
 
         {/* QF */}
-        {bracket.r16Picks.some(Boolean) && (
+        <StagePlaceholder label="Quarter-Finals" unlockedWhen={r16Complete} requiredLabel="Complete Round of 16 first">
           <motion.section
             className="mb-10"
             initial={{ opacity: 0, y: 16 }}
@@ -420,14 +477,15 @@ export default function BracketPage() {
                   locked={isLocked || !bracketReady}
                   isTbd={!m.home || !m.away}
                   onPick={team => setKoPick('qfPicks', i, team)}
+                  correctSet={results ? new Set(results.sfQualifiers) : null}
                 />
               ))}
             </div>
           </motion.section>
-        )}
+        </StagePlaceholder>
 
         {/* SF */}
-        {bracket.qfPicks.some(Boolean) && (
+        <StagePlaceholder label="Semi-Finals" unlockedWhen={qfComplete} requiredLabel="Complete Quarter-Finals first">
           <motion.section
             className="mb-10"
             initial={{ opacity: 0, y: 16 }}
@@ -448,14 +506,15 @@ export default function BracketPage() {
                   locked={isLocked || !bracketReady}
                   isTbd={!m.home || !m.away}
                   onPick={team => setKoPick('sfPicks', i, team)}
+                  correctSet={results ? new Set(results.finalists) : null}
                 />
               ))}
             </div>
           </motion.section>
-        )}
+        </StagePlaceholder>
 
         {/* Champion + 3rd */}
-        {bracket.sfPicks.some(Boolean) && (
+        <StagePlaceholder label="Champion & Third Place" unlockedWhen={sfComplete} requiredLabel="Complete Semi-Finals first">
           <motion.section
             className="mb-10"
             initial={{ opacity: 0, y: 16 }}
@@ -476,6 +535,9 @@ export default function BracketPage() {
                       active={bracket.finalPick === team}
                       locked={isLocked || !bracketReady}
                       onClick={() => !isLocked && bracketReady && setBracket(b => ({ ...b, finalPick: team }))}
+                      result={results?.champion != null
+                        ? (results.champion === team ? 'correct' : bracket.finalPick === team ? 'wrong' : null)
+                        : null}
                     />
                   ))}
                 </div>
@@ -492,15 +554,58 @@ export default function BracketPage() {
                         active={bracket.thirdPick === team}
                         locked={isLocked || !bracketReady}
                         onClick={() => !isLocked && bracketReady && setBracket(b => ({ ...b, thirdPick: team }))}
+                        result={results?.thirdPlace != null
+                          ? (results.thirdPlace === team ? 'correct' : bracket.thirdPick === team ? 'wrong' : null)
+                          : null}
                       />
                     ))}
                 </div>
               </div>
             </div>
           </motion.section>
-        )}
+        </StagePlaceholder>
       </div>
+
+      {/* Floating save button */}
+      {!isLocked && (
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.4 }}
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50"
+        >
+          <Button
+            onClick={() => save()}
+            disabled={isPending || !bracketReady}
+            className="btn-gold flex items-center gap-2 px-6 py-2.5 rounded-full font-bold shadow-lg shadow-yellow-400/20"
+          >
+            <Save className="w-4 h-4" />
+            {isPending ? 'Saving…' : 'Save Bracket'}
+          </Button>
+        </motion.div>
+      )}
     </Layout>
+  )
+}
+
+// ---- Stage gate ----
+function StagePlaceholder({
+  label, unlockedWhen, requiredLabel, children,
+}: {
+  label: string
+  unlockedWhen: boolean
+  requiredLabel: string
+  children: React.ReactNode
+}) {
+  if (unlockedWhen) return <>{children}</>
+  return (
+    <div className="mb-10 rounded-xl border border-white/10 bg-white/3 px-5 py-6 flex items-center gap-3 opacity-40 select-none">
+      <Lock className="w-4 h-4 text-white/30 flex-none" />
+      <div>
+        <div className="text-sm font-bold text-white/50">{label}</div>
+        <div className="text-xs text-white/30 mt-0.5">{requiredLabel}</div>
+      </div>
+    </div>
   )
 }
 
@@ -513,12 +618,29 @@ interface GroupPickerProps {
   runnerUp: string
   locked: boolean
   onPick: (role: 'winner' | 'runnerUp', team: string) => void
+  actual?: { winner: string; runnerUp: string } | null
 }
 
-function GroupPicker({ group, teams, winner, runnerUp, locked, onPick }: GroupPickerProps) {
+function resultDot(pick: string, actual: string | undefined, known: boolean) {
+  if (!pick || !known) return null
+  return pick === actual
+    ? <span className="text-green-400 text-[10px]">✓</span>
+    : <span className="text-red-400 text-[10px]">✗</span>
+}
+
+function GroupPicker({ group, teams, winner, runnerUp, locked, onPick, actual }: GroupPickerProps) {
+  const known = actual != null
   return (
     <div className="bg-white/5 border border-white/10 rounded-xl p-3">
-      <div className="text-xs text-white/40 font-bold uppercase mb-2">Group {group}</div>
+      <div className="flex items-center justify-between mb-2">
+        <div className="text-xs text-white/40 font-bold uppercase">Group {group}</div>
+        {known && (
+          <div className="text-[10px] text-white/30 flex gap-2">
+            {winner && <span className={winner === actual.winner ? 'text-green-400' : 'text-red-400'}>{winner === actual.winner ? '1st ✓' : '1st ✗'}</span>}
+            {runnerUp && <span className={runnerUp === actual.runnerUp ? 'text-green-400' : 'text-red-400'}>{runnerUp === actual.runnerUp ? '2nd ✓' : '2nd ✗'}</span>}
+          </div>
+        )}
+      </div>
       <div className="space-y-1.5">
         {teams.map(team => {
           const isWinner = winner === team
@@ -527,12 +649,16 @@ function GroupPicker({ group, teams, winner, runnerUp, locked, onPick }: GroupPi
             <div key={team} className="flex items-center gap-2">
               <TeamFlag team={team} size={20} className="w-6 h-4 rounded-sm" />
               <span className="flex-1 text-xs text-white/70 truncate">{team}</span>
+              {known && actual.winner === team && <span className="text-[10px] text-yellow-400/60">actual 1st</span>}
+              {known && actual.runnerUp === team && <span className="text-[10px] text-white/30">actual 2nd</span>}
               <button
                 disabled={locked || isRunner}
                 onClick={() => onPick('winner', isWinner ? '' : team)}
                 className={`text-[10px] px-2 py-0.5 rounded font-bold transition-colors ${
                   isWinner
-                    ? 'bg-yellow-400 text-black'
+                    ? known
+                      ? actual.winner === team ? 'bg-green-500 text-white' : 'bg-red-500/70 text-white'
+                      : 'bg-yellow-400 text-black'
                     : 'bg-white/10 text-white/30 hover:bg-white/20 disabled:opacity-30 disabled:cursor-not-allowed'
                 }`}
               >
@@ -543,7 +669,9 @@ function GroupPicker({ group, teams, winner, runnerUp, locked, onPick }: GroupPi
                 onClick={() => onPick('runnerUp', isRunner ? '' : team)}
                 className={`text-[10px] px-2 py-0.5 rounded font-bold transition-colors ${
                   isRunner
-                    ? 'bg-white/30 text-white'
+                    ? known
+                      ? actual.runnerUp === team ? 'bg-green-500 text-white' : 'bg-red-500/70 text-white'
+                      : 'bg-white/30 text-white'
                     : 'bg-white/10 text-white/30 hover:bg-white/20 disabled:opacity-30 disabled:cursor-not-allowed'
                 }`}
               >
@@ -557,24 +685,33 @@ function GroupPicker({ group, teams, winner, runnerUp, locked, onPick }: GroupPi
   )
 }
 
-function TeamChip({ team, active, locked, onClick }: {
+// suppress unused warning — used via JSX
+void resultDot
+
+function TeamChip({ team, active, locked, onClick, result }: {
   team: string
   active: boolean
   locked: boolean
   onClick: () => void
+  result?: 'correct' | 'wrong' | null
 }) {
+  const colorClass = result === 'correct'
+    ? 'bg-green-500/20 border-green-500/50 text-green-300'
+    : result === 'wrong'
+      ? 'bg-red-500/20 border-red-500/40 text-red-300'
+      : active
+        ? 'bg-yellow-400/20 border border-yellow-400/50 text-yellow-300'
+        : 'bg-white/5 border border-white/10 text-white/50 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed'
   return (
     <button
       onClick={onClick}
       disabled={locked}
-      className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
-        active
-          ? 'bg-yellow-400/20 border border-yellow-400/50 text-yellow-300'
-          : 'bg-white/5 border border-white/10 text-white/50 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed'
-      }`}
+      className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border ${colorClass}`}
     >
       <TeamFlag team={team} size={20} className="w-5 h-4 rounded-sm" />
       {team}
+      {result === 'correct' && <span className="ml-auto">✓</span>}
+      {result === 'wrong' && <span className="ml-auto">✗</span>}
     </button>
   )
 }
@@ -590,11 +727,17 @@ interface KoMatchupRowProps {
   awayIsThird?: boolean
   thirdTeams?: string[]
   onPickThird?: (team: string) => void
+  /** Set of teams that actually advanced to the next round — used for correct/wrong display */
+  correctSet?: Set<string> | null
 }
 
-function KoMatchupRow({ home, away, pick, locked, isTbd, onPick, homeIsThird, awayIsThird, thirdTeams, onPickThird }: KoMatchupRowProps) {
+function KoMatchupRow({ home, away, pick, locked, isTbd, onPick, homeIsThird, awayIsThird, thirdTeams, onPickThird, correctSet }: KoMatchupRowProps) {
   const [showPicker, setShowPicker] = useState(false)
   const disabled = locked || isTbd
+
+  const pickResult = pick && correctSet
+    ? correctSet.has(pick) ? 'correct' : 'wrong'
+    : null
 
   const renderSide = (team: string, side: 'home' | 'away', isThird?: boolean) => {
     if (isThird && !team && onPickThird) {
@@ -609,14 +752,20 @@ function KoMatchupRow({ home, away, pick, locked, isTbd, onPick, homeIsThird, aw
       )
     }
     const isRight = side === 'away'
+    const isPicked = pick === team && !!team
+    const sideResult = isPicked ? pickResult : null
     return (
       <button
         disabled={disabled || !team}
         onClick={() => team && onPick(team)}
         className={`flex-1 flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-semibold transition-all ${isRight ? 'justify-end text-right' : 'text-left'} ${
-          pick === team && team
-            ? 'bg-yellow-400/20 border border-yellow-400/50 text-yellow-300'
-            : 'text-white/60 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed'
+          sideResult === 'correct'
+            ? 'bg-green-500/20 border border-green-500/40 text-green-300'
+            : sideResult === 'wrong'
+              ? 'bg-red-500/20 border border-red-500/30 text-red-300'
+              : isPicked
+                ? 'bg-yellow-400/20 border border-yellow-400/50 text-yellow-300'
+                : 'text-white/60 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed'
         }`}
       >
         {!isRight && team ? <TeamFlag team={team} size={20} className="w-6 h-4 rounded-sm flex-none" /> : null}
@@ -634,9 +783,9 @@ function KoMatchupRow({ home, away, pick, locked, isTbd, onPick, homeIsThird, aw
         {renderSide(home, 'home', homeIsThird)}
         <span className="text-white/20 text-xs font-bold flex-none">vs</span>
         {renderSide(away, 'away', awayIsThird)}
-        {pick && (
-          <span className="text-yellow-400/60 text-[10px] font-bold flex-none ml-1">✓</span>
-        )}
+        {pick && !pickResult && <span className="text-yellow-400/60 text-[10px] font-bold flex-none ml-1">✓</span>}
+        {pickResult === 'correct' && <span className="text-green-400 text-[10px] font-bold flex-none ml-1">✓</span>}
+        {pickResult === 'wrong' && <span className="text-red-400 text-[10px] font-bold flex-none ml-1">✗</span>}
       </div>
       {showPicker && thirdTeams && thirdTeams.length > 0 && (
         <div className="mt-1 p-2 bg-white/5 border border-white/10 rounded-xl flex flex-wrap gap-1.5">
