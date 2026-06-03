@@ -5,13 +5,11 @@ import { toast } from 'sonner'
 import { motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import Layout from '@/components/Layout'
-import { verifyPin, joinRoom } from '@/lib/api'
+import { verifyPin } from '@/lib/api'
 import { useAuth } from '@/hooks/useAuth'
 
 interface VerifyState {
-  roomId: string
   email: string
-  inviteCode: string
   displayName: string
 }
 
@@ -19,10 +17,7 @@ export default function VerifyPinPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const state = (location.state ?? {}) as Partial<VerifyState>
-  const roomId = state.roomId ?? ''
   const email = state.email ?? ''
-  const inviteCode = state.inviteCode ?? ''
-  const displayName = state.displayName ?? ''
   const { login } = useAuth()
 
   const [digits, setDigits] = useState(['', '', '', '', ''])
@@ -38,15 +33,11 @@ export default function VerifyPinPage() {
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (pin: string) => {
-      const { token } = await verifyPin(email, roomId, pin)
+      const { token } = await verifyPin(email, pin)
       login(token)
-      // Join room if coming from join flow (not create flow)
-      if (inviteCode && displayName) {
-        await joinRoom(roomId, inviteCode, displayName)
-      }
     },
     onSuccess: () => {
-      navigate(`/room/${roomId}`)
+      navigate('/predict')
     },
     onError: (err: Error) => {
       toast.error(err.message)
@@ -79,7 +70,7 @@ export default function VerifyPinPage() {
   const pin = digits.join('')
   const getCurrentPin = () => digitsRef.current.join('')
 
-  if (!roomId || !email) return <Navigate to="/join" replace />
+  if (!email) return <Navigate to="/login" replace />
 
   return (
     <Layout>

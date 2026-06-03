@@ -123,7 +123,6 @@ type UserData = {
   displayName: string
   totalPoints: number
   joinedAt: string
-  rooms: Array<{ id: string; name: string }>
   predictions: Array<{
     id: string
     matchId: string
@@ -155,7 +154,7 @@ function UserRow({ user }: { user: UserData }) {
           <div className="text-white/30 text-xs">{user.email}</div>
         </div>
         <div className="text-xs text-white/40 hidden sm:block">
-          {user.rooms.map(r => r.name).join(', ')}
+          Joined {new Date(user.joinedAt).toLocaleDateString()}
         </div>
         <div className="text-right">
           <div className="font-black text-yellow-400 text-sm tabular-nums">{user.totalPoints} pts</div>
@@ -166,11 +165,6 @@ function UserRow({ user }: { user: UserData }) {
 
       {expanded && (
         <div className="px-4 pb-4 border-t border-white/10 pt-3 animate-in fade-in-0 duration-150">
-          <div className="flex flex-wrap gap-1 mb-3">
-            {user.rooms.map(r => (
-              <span key={r.id} className="text-xs bg-white/10 text-white/60 px-2 py-0.5 rounded-full">{r.name}</span>
-            ))}
-          </div>
           {user.predictions.length === 0 ? (
             <p className="text-white/30 text-xs">No predictions yet.</p>
           ) : (
@@ -523,11 +517,11 @@ export default function AdminPage() {
           <div>
             {roomsLoading && <p className="text-white/30 animate-pulse">Loading rooms…</p>}
             <div className="space-y-3">
-              {(roomsData?.rooms ?? []).map(room => (
-                <RoomRow key={room.id} room={room} />
+              {(roomsData?.rooms ?? []).map((room, i) => (
+                <RoomRow key={i} room={room as RoomData} />
               ))}
               {roomsData?.rooms?.length === 0 && (
-                <p className="text-white/30 text-sm">No rooms yet.</p>
+                <p className="text-white/30 text-sm">Rooms have been removed — all players share a global leaderboard.</p>
               )}
             </div>
           </div>

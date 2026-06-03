@@ -27,28 +27,12 @@ export interface WcPrediction {
   isLocked: boolean
 }
 
-export interface WcRoom {
-  id: string
-  name: string
-  inviteCode: string
-  memberCount: number
-  isPublic: boolean
-  createdBy?: string
-}
-
 export interface LeaderboardEntry {
   rank: number
   displayName: string
   email: string // masked: j***@gmail.com
   totalPoints: number
   isMe?: boolean
-}
-
-export interface WcMembership {
-  roomId: string
-  email: string
-  displayName: string
-  totalPoints: number
 }
 
 export const POINTS_BY_STAGE: Record<WcMatchStage, number> = {

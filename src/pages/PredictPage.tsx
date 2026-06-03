@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Lock, Zap, Trophy, Copy, Check, Users } from 'lucide-react'
+import { Lock, Zap, Trophy } from 'lucide-react'
 import { toast } from 'sonner'
 import { motion } from 'framer-motion'
 import confetti from 'canvas-confetti'
 import Layout from '@/components/Layout'
-import { getMatches, getMyPredictions, upsertPrediction, deletePrediction, getRoom } from '@/lib/api'
+import { getMatches, getMyPredictions, upsertPrediction, deletePrediction } from '@/lib/api'
 import { TeamFlag } from '@/components/ui/TeamFlag'
 import type { WcMatch, WcOutcome, WcPrediction, WcMatchStage } from '@/types'
 import { STAGE_LABEL, POINTS_BY_STAGE } from '@/types'
@@ -26,16 +26,8 @@ const matchItemVariants = {
 }
 
 export default function PredictPage() {
-  const { roomId } = useParams<{ roomId: string }>()
   const navigate = useNavigate()
   const qc = useQueryClient()
-  const [codeCopied, setCodeCopied] = useState(false)
-
-  const { data: room } = useQuery({
-    queryKey: ['room', roomId],
-    queryFn: () => getRoom(roomId!),
-    enabled: !!roomId,
-  })
 
   const { data: matchData } = useQuery({
     queryKey: ['matches'],
@@ -140,7 +132,7 @@ export default function PredictPage() {
           </motion.button>
           <motion.button
             whileTap={{ scale: 0.95 }}
-            onClick={() => navigate(`/room/${roomId}/bracket`)}
+            onClick={() => navigate('/bracket')}
             className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-semibold text-white/50 hover:text-white transition-colors"
           >
             <Trophy className="w-3.5 h-3.5" />
@@ -148,40 +140,14 @@ export default function PredictPage() {
           </motion.button>
         </motion.div>
 
-        {/* Room info strip */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
+        <motion.p
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
-          className="flex items-center justify-between mb-6 gap-4 flex-wrap"
+          transition={{ duration: 0.3, delay: 0.05 }}
+          className="text-white/40 text-sm mb-6"
         >
-          <div>
-            <h1 className="font-display text-4xl text-white">{room?.name ?? '…'}</h1>
-            <p className="text-white/40 text-sm mt-0.5">
-              Tap a team flag to predict. Locks 1 hr before kickoff.
-            </p>
-          </div>
-          {room?.inviteCode && (
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
-              onClick={() => {
-                navigator.clipboard.writeText(room.inviteCode)
-                setCodeCopied(true)
-                setTimeout(() => setCodeCopied(false), 2000)
-              }}
-              className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-3 py-1.5 transition-colors flex-none"
-              title="Copy invite code"
-            >
-              <Users className="w-3.5 h-3.5 text-white/30" />
-              <span className="font-mono font-bold text-white tracking-widest text-sm">{room.inviteCode}</span>
-              {codeCopied
-                ? <Check className="w-3.5 h-3.5 text-green-400" />
-                : <Copy className="w-3.5 h-3.5 text-white/30" />
-              }
-            </motion.button>
-          )}
-        </motion.div>
+          Tap a team flag to predict. Locks 1 hr before kickoff.
+        </motion.p>
 
         {(matchesLoading || predsLoading) && (
           <div className="space-y-3">

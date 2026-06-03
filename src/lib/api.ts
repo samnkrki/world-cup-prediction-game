@@ -1,5 +1,5 @@
 import { getToken, clearToken } from './auth'
-import type { WcMatch, WcPrediction, WcRoom, LeaderboardEntry, WcOutcome } from '@/types'
+import type { WcMatch, WcPrediction, LeaderboardEntry, WcOutcome } from '@/types'
 
 const BASE: string = import.meta.env.VITE_API_URL
 if (!BASE) throw new Error('VITE_API_URL is not set. Copy .env.example to .env and fill in the backend URL.')
@@ -35,97 +35,18 @@ async function request<T>(
 }
 
 // ---- Auth ----
-export function requestPin(email: string, roomId: string) {
+export function requestPin(email: string, displayName: string) {
   return request('/api/wc/auth/request-pin', {
     method: 'POST',
-    body: JSON.stringify({ email, roomId }),
+    body: JSON.stringify({ email, displayName }),
   })
 }
 
-export function verifyPin(email: string, roomId: string, pin: string) {
+export function verifyPin(email: string, pin: string) {
   return request<{ token: string }>('/api/wc/auth/verify-pin', {
     method: 'POST',
-    body: JSON.stringify({ email, roomId, pin }),
+    body: JSON.stringify({ email, pin }),
   })
-}
-
-// ---- Rooms ----
-export function searchRooms(q: string, page = 1) {
-  return request<{ rooms: WcRoom[]; hasMore: boolean }>(
-    `/api/wc/rooms?search=${encodeURIComponent(q)}&page=${page}`
-  )
-}
-
-export function createRoom(body: {
-  name: string
-  email: string
-  displayName: string
-  isPublic: boolean
-}) {
-  return request<{ roomId: string; inviteCode: string }>('/api/wc/rooms', {
-    method: 'POST',
-    body: JSON.stringify(body),
-  })
-}
-
-export function getRoom(roomId: string) {
-  return request<WcRoom>(`/api/wc/rooms/${roomId}`)
-}
-
-export function resolveInviteCode(code: string) {
-  return request<{ id: string; name: string; inviteCode: string; memberCount: number }>(
-    `/api/wc/rooms/resolve?code=${encodeURIComponent(code)}`
-  )
-}
-
-export function joinRoom(roomId: string, inviteCode: string, displayName: string) {
-  return request<{ membership: unknown }>(`/api/wc/rooms/${roomId}/join`, {
-    method: 'POST',
-    auth: true,
-    body: JSON.stringify({ inviteCode, displayName }),
-  })
-}
-
-export function getMyRooms() {
-  return request<{ rooms: Array<WcRoom & { totalPoints: number; joinedAt: string; createdBy: string }> }>(
-    '/api/wc/rooms/mine',
-    { auth: true }
-  )
-}
-
-export function leaveRoom(roomId: string) {
-  return request<{ ok: boolean }>(`/api/wc/rooms/${roomId}`, {
-    method: 'DELETE',
-    auth: true,
-  })
-}
-
-export function deleteRoom(roomId: string) {
-  return request<{ ok: boolean }>(`/api/wc/rooms/${roomId}?action=delete-room`, {
-    method: 'DELETE',
-    auth: true,
-  })
-}
-
-export function regenerateInviteCode(roomId: string) {
-  return request<{ inviteCode: string }>(`/api/wc/rooms/${roomId}?action=regenerate-code`, {
-    method: 'PATCH',
-    auth: true,
-  })
-}
-
-export function removeMember(roomId: string, memberEmail: string) {
-  return request<{ ok: boolean }>(`/api/wc/rooms/${roomId}/members/${encodeURIComponent(memberEmail)}`, {
-    method: 'DELETE',
-    auth: true,
-  })
-}
-
-export function getRoomLeaderboard(roomId: string, page = 1) {
-  return request<{ entries: LeaderboardEntry[]; hasMore: boolean }>(
-    `/api/wc/rooms/${roomId}/leaderboard?page=${page}`,
-    { auth: true }
-  )
 }
 
 // ---- Matches ----
@@ -216,7 +137,6 @@ export function adminGetUsers(adminToken: string, page = 1, search = '') {
       displayName: string
       totalPoints: number
       joinedAt: string
-      rooms: Array<{ id: string; name: string }>
       predictions: Array<{
         id: string
         matchId: string
@@ -237,22 +157,7 @@ export function adminGetUsers(adminToken: string, page = 1, search = '') {
 
 export function adminGetRooms(adminToken: string, page = 1) {
   return adminRequest<{
-    rooms: Array<{
-      id: string
-      name: string
-      inviteCode: string
-      createdBy: string
-      isPublic: boolean
-      verified: boolean
-      memberCount: number
-      createdAt: string
-      memberships: Array<{
-        email: string
-        displayName: string
-        totalPoints: number
-        joinedAt: string
-      }>
-    }>
+    rooms: Array<unknown>
     hasMore: boolean
   }>(`/api/wc/admin/rooms?page=${page}`, {}, adminToken)
 }

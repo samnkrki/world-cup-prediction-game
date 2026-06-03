@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Lock, Save, Zap, Trophy, Copy, Check, Users } from 'lucide-react'
+import { Lock, Save, Zap, Trophy } from 'lucide-react'
 import { toast } from 'sonner'
 import { motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import Layout from '@/components/Layout'
-import { getMatches, getMyBracket, saveBracket, getRoom } from '@/lib/api'
+import { getMatches, getMyBracket, saveBracket } from '@/lib/api'
 import { TeamFlag } from '@/components/ui/TeamFlag'
 import { BRACKET_POINTS } from '@/types'
 import type { WcMatch, GroupStagePick } from '@/types'
@@ -82,18 +82,10 @@ const emptyBracket = (): BracketState => ({
 })
 
 export default function BracketPage() {
-  const { roomId } = useParams<{ roomId: string }>()
   const navigate = useNavigate()
   const qc = useQueryClient()
-  const [codeCopied, setCodeCopied] = useState(false)
 
   const [bracket, setBracket] = useState<BracketState>(emptyBracket)
-
-  const { data: room } = useQuery({
-    queryKey: ['room', roomId],
-    queryFn: () => getRoom(roomId!),
-    enabled: !!roomId,
-  })
 
   const { data: matchData } = useQuery({
     queryKey: ['matches'],
@@ -248,7 +240,7 @@ export default function BracketPage() {
         >
           <motion.button
             whileTap={{ scale: 0.95 }}
-            onClick={() => navigate(`/room/${roomId}/predict`)}
+            onClick={() => navigate('/predict')}
             className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-semibold text-white/50 hover:text-white transition-colors"
           >
             <Zap className="w-3.5 h-3.5" />
@@ -268,29 +260,11 @@ export default function BracketPage() {
           className="flex items-start justify-between gap-4 mb-2 flex-wrap"
         >
           <div>
-            <h1 className="font-display text-4xl text-white">{room?.name ?? 'Bracket Prediction'}</h1>
+            <h1 className="font-display text-4xl text-white">Bracket Prediction</h1>
             <p className="text-white/40 text-sm mt-1">
               Pick group winners, finalists, and the champion before the tournament.
             </p>
           </div>
-          {room?.inviteCode && (
-            <button
-              onClick={() => {
-                navigator.clipboard.writeText(room.inviteCode)
-                setCodeCopied(true)
-                setTimeout(() => setCodeCopied(false), 2000)
-              }}
-              className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-3 py-1.5 transition-colors flex-none"
-              title="Copy invite code"
-            >
-              <Users className="w-3.5 h-3.5 text-white/30" />
-              <span className="font-mono font-bold text-white tracking-widest text-sm">{room.inviteCode}</span>
-              {codeCopied
-                ? <Check className="w-3.5 h-3.5 text-green-400" />
-                : <Copy className="w-3.5 h-3.5 text-white/30" />
-              }
-            </button>
-          )}
           {isLocked ? (
             <div className="flex items-center gap-1.5 text-white/30 text-sm">
               <Lock className="w-4 h-4" />
