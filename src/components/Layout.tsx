@@ -78,14 +78,6 @@ export default function Layout({ children }: LayoutProps) {
 
             {authed ? (
               <>
-                <motion.div whileHover={{ y: -1 }}>
-                  <Link
-                    to="/"
-                    className="text-xs font-bold text-white/50 hover:text-yellow-400 transition-colors hidden sm:inline"
-                  >
-                    My Rooms
-                  </Link>
-                </motion.div>
                 <span className="text-white/25 text-xs hidden sm:inline truncate max-w-30">{email}</span>
                 <motion.button
                   whileHover={{ y: -1 }}

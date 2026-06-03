@@ -147,7 +147,7 @@ function MatchPreviewCard({ match }: { match: WcMatch }) {
       <div className="flex flex-col items-center flex-none w-20 text-center">
         {isCompleted ? (
           <span className="text-white font-bold tabular-nums text-sm">
-            {match.homeGoals} – {match.awayGoals}
+            {match.homeGoals != null ? `${match.homeGoals} – ${match.awayGoals}` : match.outcome}
           </span>
         ) : (
           <>
