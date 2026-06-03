@@ -31,19 +31,19 @@ All API calls go through `src/lib/api.ts`. Auth token stored in `localStorage` v
 
 ### Pages
 
-| Route           | Page                    | Notes                           |
-| --------------- | ----------------------- | ------------------------------- |
-| `/`             | `LandingPage`           | Featured matches, stats, CTA    |
-| `/login`        | `LoginPage`             | Email + display name → PIN flow |
-| `/verify`       | `VerifyPinPage`         | PIN entry                       |
-| `/predict`      | `PredictPage`           | Match predictions (auth)        |
-| `/bracket`      | `BracketPage`           | Bracket picks (auth)            |
-| `/leaderboard`  | `GlobalLeaderboardPage` | Cursor-based infinite scroll    |
-| `/not-an-admin` | `AdminPage`             | Admin tools (token-gated)       |
+| Route           | Page                    | Notes                                            |
+| --------------- | ----------------------- | ------------------------------------------------ |
+| `/`             | `LandingPage`           | Featured matches, stats, CTA                     |
+| `/login`        | `LoginPage`             | Email → PIN flow (detects returning vs new user) |
+| `/verify`       | `VerifyPinPage`         | PIN entry                                        |
+| `/predict`      | `PredictPage`           | Match predictions (auth)                         |
+| `/bracket`      | `BracketPage`           | Bracket picks with result overlay (auth)         |
+| `/leaderboard`  | `GlobalLeaderboardPage` | Two tabs: Match Predictions + Bracket Picks      |
+| `/not-an-admin` | `AdminPage`             | Admin tools (token-gated)                        |
 
 ### Auth
 
-Email + PIN flow. `requestPin(email, displayName)` → user enters 6-digit PIN → `verifyPin(email, pin)` → JWT stored in localStorage.
+Email + PIN flow. Login page calls `checkEmail(email)` to detect returning vs new user — returning users skip display name, new users pick a username. `requestPin(email, displayName?)` → user enters 6-digit PIN → `verifyPin(email, pin)` → JWT stored in localStorage.
 
 ### Pagination
 
