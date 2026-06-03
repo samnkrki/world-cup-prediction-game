@@ -684,14 +684,14 @@ export default function AdminPage() {
             </div>
 
             {/* Sync live */}
-            <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-5">
+            <div className="rounded-xl border border-white/10 bg-white/5 p-5">
               <h3 className="font-bold text-white mb-1">Sync Live</h3>
               <p className="text-white/40 text-sm mb-4">
                 Update in-progress match scores and finalise any matches that just finished.
                 Requires <code className="text-white/60 text-xs">FOOTBALL_DATA_API_KEY</code>.
               </p>
               <Button
-                className="bg-emerald-500 text-white hover:bg-emerald-400 font-bold"
+                className="bg-yellow-400 text-black hover:bg-yellow-300 font-bold"
                 disabled={syncLiveMut.isPending}
                 onClick={() => syncLiveMut.mutate()}
               >
@@ -741,14 +741,14 @@ export default function AdminPage() {
             </div>
 
             {/* Populate R32 */}
-            <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-5">
+            <div className="rounded-xl border border-white/10 bg-white/5 p-5">
               <h3 className="font-bold text-white mb-1">Populate R32 Teams</h3>
               <p className="text-white/40 text-sm mb-4">
                 Auto-fills Round of 32 match teams from group stage standings.
                 Run after all group matches are completed.
               </p>
               <Button
-                className="bg-blue-500 text-white hover:bg-blue-400 font-bold"
+                className="bg-yellow-400 text-black hover:bg-yellow-300 font-bold"
                 disabled={populateR32Mut.isPending}
                 onClick={() => populateR32Mut.mutate()}
               >
@@ -773,7 +773,7 @@ export default function AdminPage() {
             </div>
 
             {/* Populate KO stages */}
-            <div className="rounded-xl border border-purple-500/20 bg-purple-500/5 p-5">
+            <div className="rounded-xl border border-white/10 bg-white/5 p-5">
               <h3 className="font-bold text-white mb-1">Populate KO Teams</h3>
               <p className="text-white/40 text-sm mb-4">
                 Auto-fills knockout match teams from previous stage winners. Run each after previous stage completes.
@@ -782,7 +782,7 @@ export default function AdminPage() {
                 {(['R16', 'QF', 'SF', 'FINAL_THIRD'] as const).map(stage => (
                   <Button
                     key={stage}
-                    className="bg-purple-600 text-white hover:bg-purple-500 font-bold"
+                    className="bg-yellow-400 text-black hover:bg-yellow-300 font-bold"
                     disabled={populateKOMut.isPending}
                     onClick={() => populateKOMut.mutate(stage)}
                   >

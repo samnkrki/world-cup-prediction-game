@@ -20,8 +20,8 @@ const rowVariants = {
 
 function rankStyle(rank: number): string {
   if (rank === 1) return 'card-gradient-border glow-yellow px-5 py-4'
-  if (rank === 2) return 'bg-linear-to-br from-slate-300/10 to-slate-400/5 border-slate-300/30 px-4 py-3'
-  if (rank === 3) return 'bg-linear-to-br from-amber-700/15 to-amber-800/5 border-amber-700/30 px-4 py-3'
+  if (rank === 2) return 'bg-white/[0.07] border-white/25 px-4 py-3'
+  if (rank === 3) return 'bg-yellow-400/[0.06] border-yellow-400/20 px-4 py-3'
   return 'bg-white/5 border-white/10 px-4 py-3'
 }
 
@@ -30,7 +30,7 @@ function RankBadge({ rank }: { rank: number }) {
     return (
       <Medal className={`w-5 h-5 mx-auto ${
         rank === 1 ? 'text-yellow-400' :
-        rank === 2 ? 'text-slate-300' : 'text-amber-600'
+        rank === 2 ? 'text-white/60' : 'text-yellow-600'
       }`} />
     )
   }
