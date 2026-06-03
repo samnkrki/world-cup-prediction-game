@@ -260,3 +260,17 @@ export function getGlobalLeaderboard(cursor?: string, search = '') {
     `/api/wc/leaderboard?${qs}`
   )
 }
+
+export type BracketLeaderboardEntry = {
+  rank: number
+  displayName: string
+  email: string
+  pointsAwarded: number | null
+}
+
+export function getBracketLeaderboard(cursor?: string, search = '') {
+  const qs = new URLSearchParams({ ...(cursor && { cursor }), ...(search && { search }) })
+  return request<{ entries: BracketLeaderboardEntry[]; nextCursor: string | null }>(
+    `/api/wc/leaderboard/bracket?${qs}`
+  )
+}
