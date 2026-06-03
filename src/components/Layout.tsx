@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { Globe, LogOut, Music, VolumeX, Trophy } from 'lucide-react'
+import { Globe, LogOut, Music, VolumeX } from 'lucide-react'
 import FloatingFlags from '@/components/FloatingFlags'
 import { useAuth } from '@/hooks/useAuth'
 import { useAudio } from '@/hooks/useAudio'
@@ -98,25 +98,14 @@ export default function Layout({ children }: LayoutProps) {
                 </motion.button>
               </>
             ) : (
-              <div className="flex items-center gap-2">
-                <motion.div whileTap={{ scale: 0.95 }}>
-                  <Link
-                    to="/join"
-                    className="text-xs font-bold text-white/50 hover:text-white transition-colors px-3 py-1.5 rounded-full hover:bg-white/10"
-                  >
-                    Sign In
-                  </Link>
-                </motion.div>
-                <motion.div whileTap={{ scale: 0.95 }}>
-                  <Link
-                    to="/create"
-                    className="btn-gold flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold"
-                  >
-                    <Trophy className="w-3.5 h-3.5" />
-                    Create Room
-                  </Link>
-                </motion.div>
-              </div>
+              <motion.div whileTap={{ scale: 0.95 }}>
+                <Link
+                  to="/login"
+                  className="btn-gold flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold"
+                >
+                  Sign In
+                </Link>
+              </motion.div>
             )}
           </div>
         </div>
