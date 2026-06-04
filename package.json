@@ -7,7 +7,16 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:e2e": "playwright test --config=e2e/playwright.config.ts",
+    "test:e2e:ui": "playwright test --config=e2e/playwright.config.ts --ui",
+    "test:e2e:headed": "playwright test --config=e2e/playwright.config.ts --headed",
+    "test:e2e:debug": "playwright test --config=e2e/playwright.config.ts --debug",
+    "test:e2e:auth": "playwright test --config=e2e/playwright.config.ts e2e/tests/auth",
+    "test:e2e:admin": "playwright test --config=e2e/playwright.config.ts e2e/tests/admin",
+    "test:e2e:predict": "playwright test --config=e2e/playwright.config.ts e2e/tests/predict",
+    "test:e2e:integration": "playwright test --config=e2e/playwright.config.ts e2e/tests/integration",
+    "test:e2e:report": "playwright show-report playwright-report"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
@@ -31,6 +40,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.60.0",
     "@tailwindcss/vite": "^4.3.0",
     "@types/canvas-confetti": "^1.9.0",
     "@types/howler": "^2.2.13",
@@ -38,6 +48,7 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
+    "dotenv": "^17.4.2",
     "eslint": "^10.3.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
