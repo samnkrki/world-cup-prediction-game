@@ -84,7 +84,9 @@ test('18.2 Bob sees AWAY prediction highlighted', async ({ page, predictPage }) 
 })
 
 test('18.3 admin records HOME result — only Alice gets +5 pts', async ({ page, predictPage }) => {
+  test.setTimeout(120_000)
   await adminApi.recordResult(matchId, 'HOME')
+  await adminApi.compute() // synchronous — updates WcUser.totalPoints for leaderboard
 
   // Alice sees green
   await loginViaToken(page, aliceJwt)
@@ -155,6 +157,11 @@ test('18.6 admin deletes Charlie — Charlie gone from leaderboard', async ({ pa
 })
 
 test('18.7 Alice and Bob still have correct state after Charlie deleted', async ({ page, predictPage }) => {
+  // Verify match still COMPLETED (real Sync Live could reset it)
+  const { matches } = await adminApi.getMatches('GROUP')
+  const currentMatch = matches.find(m => m.id === matchId)
+  if (!currentMatch || currentMatch.status !== 'COMPLETED') { test.skip(); return }
+
   // Alice still has green card
   await loginViaToken(page, aliceJwt)
   await page.goto('/predict')

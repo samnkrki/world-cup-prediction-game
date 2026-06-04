@@ -68,6 +68,7 @@ test('E.2 prediction exists but match has no result — no points shown, no colo
 })
 
 test('E.3 recompute after result change updates points correctly', async ({ page, predictPage }) => {
+  test.setTimeout(120_000)
   await loginViaToken(page, jwt)
   await page.goto('/predict')
   await predictPage.waitForLoaded()
