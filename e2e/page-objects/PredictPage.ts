@@ -77,6 +77,22 @@ export class PredictPage {
     return card.locator('.text-green-400').textContent().catch(() => null)
   }
 
+  /**
+   * Returns first card whose prediction buttons are not disabled.
+   * Returns null if all cards are locked.
+   */
+  async firstUnlockedCard(): Promise<Locator | null> {
+    const cards = this.matchCards()
+    const count = await cards.count()
+    for (let i = 0; i < count; i++) {
+      const card = cards.nth(i)
+      const homeBtn = card.locator('button.flex-1').first()
+      const disabled = await homeBtn.isDisabled().catch(() => true)
+      if (!disabled) return card
+    }
+    return null
+  }
+
   async hasDrawButton(card: Locator): Promise<boolean> {
     return card.getByRole('button', { name: 'Draw' }).isVisible().catch(() => false)
   }
