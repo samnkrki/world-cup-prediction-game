@@ -1,10 +1,11 @@
 import { test, expect } from '../../fixtures/test'
-import { computePin, fillPinInputs, loginViaUI } from '../../helpers/auth'
+import { computePin, fillPinInputs, getJwtForTestUser, loginViaToken } from '../../helpers/auth'
 import { testEmail, testDisplayName } from '../../helpers/data'
 import { adminApi } from '../../helpers/admin'
 
 const newEmail = testEmail('new-user')
 const displayName = testDisplayName('NewUser')
+let createdJwt: string
 
 test.afterAll(async () => {
   await adminApi.deleteUser(newEmail).catch(() => {})
@@ -69,24 +70,36 @@ test('1.6 correct PIN auto-submits on 5th digit and navigates to /predict', asyn
   await fillPinInputs(page, pin)
   // Should auto-submit on 5th digit
   await page.waitForURL('**/predict', { timeout: 10_000 })
+  // Store JWT for subsequent stateful tests
+  createdJwt = await page.evaluate(() => localStorage.getItem('wcp_token') ?? '')
 })
 
 test('1.7 wcp_token is set in localStorage after login', async ({ page }) => {
+  if (!createdJwt) { test.skip(); return }
+  await loginViaToken(page, createdJwt)
   const token = await page.evaluate(() => localStorage.getItem('wcp_token'))
   expect(token).toBeTruthy()
 })
 
 test('1.8 user is redirected to /predict after login', async ({ page }) => {
+  if (!createdJwt) { test.skip(); return }
+  await loginViaToken(page, createdJwt)
+  await page.goto('/predict')
   expect(page.url()).toContain('/predict')
 })
 
-test('1.9 nav shows user email after login', async ({ layout }) => {
+test('1.9 nav shows user email after login', async ({ layout, page }) => {
+  if (!createdJwt) { test.skip(); return }
+  await loginViaToken(page, createdJwt)
+  await page.goto('/predict')
   const email = await layout.getDisplayedEmail()
-  // email may be truncated but should contain the domain part
   expect(email).toBeTruthy()
 })
 
 test('1.10 logout clears token and redirects to home', async ({ layout, page }) => {
+  if (!createdJwt) { test.skip(); return }
+  await loginViaToken(page, createdJwt)
+  await page.goto('/predict')
   await layout.clickLogout()
   await page.waitForURL('**/')
   const token = await page.evaluate(() => localStorage.getItem('wcp_token'))

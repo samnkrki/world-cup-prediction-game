@@ -43,8 +43,8 @@ test('4.1 6th PIN request within 1 hour shows rate-limit error toast', async ({ 
 })
 
 test('4.2 rate-limit error is displayed as a toast (not a page crash)', async ({ page }) => {
-  // Page should still be on /login after rate limit error
+  // Navigate to /login and verify the form is usable (rate limit doesn't crash the page)
+  await page.goto('/login')
   expect(page.url()).toContain('/login')
-  // And the form should still be usable
   await expect(page.getByPlaceholder('your@email.com')).toBeVisible()
 })

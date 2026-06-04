@@ -34,10 +34,10 @@ test('2.3 returning user can login with correct PIN', async ({ page }) => {
 })
 
 test('2.4 JWT payload contains correct email', async ({ page }) => {
-  const token = await page.evaluate(() => localStorage.getItem('wcp_token'))
+  // Get fresh token via API (not from page state — each test has a fresh page)
+  const token = jwt
   expect(token).toBeTruthy()
-  // Decode base64url middle segment
-  const parts = token!.split('.')
+  const parts = token.split('.')
   const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString('utf8'))
   expect(payload.email).toBe(returningEmail)
 })
