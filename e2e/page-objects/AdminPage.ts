@@ -54,12 +54,17 @@ export class AdminPage {
    * Within an expanded match area, select an outcome
    */
   async selectOutcomeButton(outcome: 'HOME' | 'AWAY' | 'DRAW', homeTeam?: string, awayTeam?: string) {
+    // Scope to the expanded match panel — avoids matching the row expand button
+    // Outcome buttons render TeamFlag img (alt="${team} flag") + team name text,
+    // so their accessible name is "${team} flag ${team}", not just the team name.
+    // Use text-based filter within the expanded section instead.
+    const expandedPanel = this.page.locator('div.px-4.pb-4.space-y-3').first()
     if (outcome === 'DRAW') {
-      await this.page.getByRole('button', { name: 'Draw' }).first().click()
+      await expandedPanel.getByRole('button', { name: 'Draw' }).click()
     } else if (outcome === 'HOME' && homeTeam) {
-      await this.page.getByRole('button', { name: homeTeam }).first().click()
+      await expandedPanel.getByRole('button').filter({ hasText: homeTeam }).first().click()
     } else if (outcome === 'AWAY' && awayTeam) {
-      await this.page.getByRole('button', { name: awayTeam }).first().click()
+      await expandedPanel.getByRole('button').filter({ hasText: awayTeam }).last().click()
     }
   }
 

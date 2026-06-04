@@ -63,6 +63,7 @@ test('R.1 user predicts both matches, both correct → 10 pts total', async ({ p
 })
 
 test('R.2 partial truths — reset match1 only — match1 shows no points, match2 still correct', async ({ page, predictPage }) => {
+  test.setTimeout(120_000)
   await adminApi.resetMatch(match1Id)
   await adminApi.compute() // recompute all
 
@@ -83,6 +84,7 @@ test('R.2 partial truths — reset match1 only — match1 shows no points, match
 })
 
 test('R.3 admin compute after re-recording match1 restores correct state', async ({ page, predictPage }) => {
+  test.setTimeout(120_000)
   await adminApi.recordResult(match1Id, 'HOME') // correct again
   await adminApi.compute()
 
@@ -116,8 +118,8 @@ test('R.4 admin reset-all (points only) clears points but keeps predictions', as
 })
 
 test('R.5 admin compute after reset-all restores correct points', async ({ page, predictPage }) => {
-  await adminApi.compute()
-
+  test.setTimeout(120_000)
+  await adminApi.compute()           // synchronous — blocks until recompute done
   await loginViaToken(page, jwt)
   await page.goto('/predict')
   await predictPage.waitForLoaded()

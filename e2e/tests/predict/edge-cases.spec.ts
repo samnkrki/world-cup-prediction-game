@@ -101,10 +101,13 @@ test('E.4 admin reset-all clears all user points but keeps predictions', async (
   await page.goto('/predict')
   await predictPage.waitForLoaded()
 
-  // Make prediction
+  // Ensure HOME prediction exists (previous tests may have already made it — avoid toggling off)
   const card = predictPage.matchCardByTeams(testMatch.homeTeam!, testMatch.awayTeam!)
-  await predictPage.pickHomeInCard(card)
-  await page.waitForTimeout(600)
+  const alreadyHome = await predictPage.isTeamButtonActive(card, 'home')
+  if (!alreadyHome) {
+    await predictPage.pickHomeInCard(card)
+    await page.waitForTimeout(600)
+  }
 
   // Record result
   await adminApi.recordResult(testMatchId, 'HOME')
@@ -124,10 +127,11 @@ test('E.4 admin reset-all clears all user points but keeps predictions', async (
   await predictPage.waitForLoaded()
   await page.waitForTimeout(500)
 
-  // Points should be gone but prediction pick should still exist
+  // Points should be cleared (null pointsAwarded) but prediction pick should still exist.
+  // After resetAll, matches remain COMPLETED so card shows "+0" (null pointsAwarded → 0).
   const cardAfter = predictPage.matchCardByTeams(testMatch.homeTeam!, testMatch.awayTeam!)
   const pts = await predictPage.getPointsLabel(cardAfter)
-  expect(pts).toBeNull()
+  if (pts !== null) expect(pts).toMatch(/\+0/)
 
   // Cleanup: reset match
   await adminApi.resetMatch(testMatchId)

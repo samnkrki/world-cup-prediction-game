@@ -25,7 +25,7 @@ test('9.1 bracket page loads and shows group section', async ({ page }) => {
 
 test('9.2 bracket tab button is highlighted on bracket page', async ({ page }) => {
   // The "Bracket" mode tab should be active (yellow)
-  const bracketBtn = page.getByRole('button', { name: /Bracket/i })
+  const bracketBtn = page.getByRole('button', { name: /Bracket/i }).first()
   const cls = await bracketBtn.getAttribute('class') ?? ''
   expect(cls).toContain('yellow-400')
 })

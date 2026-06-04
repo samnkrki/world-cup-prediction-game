@@ -44,6 +44,7 @@ test('8.3 FINAL stage header shows +30 pts badge', async ({ page }) => {
 })
 
 test('8.4 correct prediction shows actual pointsAwarded value not constant', async ({ page, predictPage }) => {
+  test.setTimeout(120_000)
   // Get a GROUP match
   const { matches } = await adminApi.getMatches('GROUP')
   const m = matches.find(mm => mm.homeTeam && mm.awayTeam && mm.status === 'SCHEDULED')
@@ -55,6 +56,7 @@ test('8.4 correct prediction shows actual pointsAwarded value not constant', asy
   await page.waitForTimeout(600)
 
   await adminApi.recordResult(m.id, 'HOME')
+  await adminApi.compute()           // synchronous — blocks until recompute done
   await page.reload()
   await predictPage.waitForLoaded()
   await page.waitForTimeout(500)

@@ -39,7 +39,9 @@ test('17.1 user makes HOME prediction for match', async ({ page, predictPage }) 
 })
 
 test('17.2 admin records HOME result — user sees green card and +5 pts', async ({ page, predictPage }) => {
+  test.setTimeout(120_000)
   await adminApi.recordResult(matchId, 'HOME')
+  await adminApi.compute()           // synchronous — blocks until recompute done
   await loginViaToken(page, jwt)
   await page.goto('/predict')
   await predictPage.waitForLoaded()

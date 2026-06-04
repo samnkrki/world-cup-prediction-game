@@ -105,7 +105,8 @@ test('6.6 prediction persists after page reload', async ({ predictPage, page }) 
   // Reload
   await page.reload()
   await predictPage.waitForLoaded()
-  const newCard = predictPage.matchCards().first()
+  const newCard = await predictPage.firstUnlockedCard()
+  if (!newCard) { test.skip(); return }
   await expect(async () => {
     const active = await predictPage.isTeamButtonActive(newCard, 'home')
     expect(active).toBe(true)
@@ -121,7 +122,8 @@ test('6.7 can update prediction to different outcome', async ({ predictPage, pag
   await page.waitForTimeout(600)
   await page.reload()
   await predictPage.waitForLoaded()
-  const newCard = predictPage.matchCards().first()
+  const newCard = await predictPage.firstUnlockedCard()
+  if (!newCard) { test.skip(); return }
   await expect(async () => {
     const active = await predictPage.isTeamButtonActive(newCard, 'away')
     expect(active).toBe(true)

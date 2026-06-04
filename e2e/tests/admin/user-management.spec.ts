@@ -59,8 +59,10 @@ test('15.4 search by name filters user list', async ({ adminPage, page }) => {
 
 test('15.5 search by email filters user list', async ({ adminPage, page }) => {
   await page.waitForTimeout(1000)
+  // Wait for initial user list to render before searching
+  await expect(page.locator('.rounded-xl.border').first()).toBeVisible({ timeout: 5_000 })
   await adminPage.userSearchInput.fill('e2e.test.invalid')
-  await page.waitForTimeout(700)
+  await page.waitForTimeout(1500)
   // Should show e2e users
   const count = await page.locator('.rounded-xl.border').count()
   expect(count).toBeGreaterThan(0)
@@ -86,7 +88,8 @@ test('15.7 confirming delete removes user and shows success toast', async ({ adm
   const dispName = testDisplayName('Disposable')
   await getJwtForTestUser(dispEmail, dispName)
   await page.reload()
-  await adminPage.authenticate(ADMIN_TOKEN)
+  // SessionStorage persists across reload — panel auto-shows, no need to re-authenticate
+  await page.waitForSelector('button:has-text("Matches")', { timeout: 10_000 })
   await adminPage.usersTab.click()
   await page.waitForTimeout(1000)
 

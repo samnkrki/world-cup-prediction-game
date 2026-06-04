@@ -59,7 +59,8 @@ test('7.2 completed wrong prediction shows red card border and ✗', async ({ pa
   // User predicted HOME and got it right in test 7.1.
   // Reset match and pick AWAY (wrong) outcome
   await adminApi.resetMatch(testMatchId)
-  await page.reload()
+  await loginViaToken(page, jwt)
+  await page.goto('/predict')
   await predictPage.waitForLoaded()
 
   const card = predictPage.matchCardByTeams(testMatch.homeTeam!, testMatch.awayTeam!)
@@ -83,8 +84,9 @@ test('7.2 completed wrong prediction shows red card border and ✗', async ({ pa
 })
 
 test('7.3 completed match shows score below teams when goals are available', async ({ page, predictPage }) => {
-  // The match was completed in test 7.2 — reload and check
-  await page.reload()
+  // The match was completed in test 7.2 — navigate and check
+  await loginViaToken(page, jwt)
+  await page.goto('/predict')
   await predictPage.waitForLoaded()
   await page.waitForTimeout(300)
   const card = predictPage.matchCardByTeams(testMatch.homeTeam!, testMatch.awayTeam!)
@@ -99,7 +101,8 @@ test('7.3 completed match shows score below teams when goals are available', asy
 test('7.4 reset match restores card to default state', async ({ page, predictPage }) => {
   // Reset the test match
   await adminApi.resetMatch(testMatchId)
-  await page.reload()
+  await loginViaToken(page, jwt)
+  await page.goto('/predict')
   await predictPage.waitForLoaded()
   await page.waitForTimeout(500)
 
