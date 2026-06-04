@@ -95,8 +95,8 @@ test('3.6 entering wrong PIN multiple times shows remaining attempts', async ({ 
   const toast1 = page.locator('[data-sonner-toast]').first()
   await expect(toast1).toBeVisible({ timeout: 5_000 })
   const toast1Text = await toast1.textContent()
-  // Should mention remaining attempts (e.g. "4 attempts remaining")
-  expect(toast1Text).toMatch(/attempt|PIN/i)
+  // Backend: "Invalid PIN. X attempts remaining."
+  expect(toast1Text).toMatch(/Invalid PIN|attempt/i)
 })
 
 test('3.7 shake animation container exists in DOM', async ({ page, verifyPage }) => {
@@ -121,5 +121,6 @@ test('3.8 expired PIN (simulate by directly calling verify after delete) shows n
   // After 5 wrong attempts, expect a "too many attempts" toast
   await expect(page.locator('[data-sonner-toast]').first()).toBeVisible({ timeout: 5_000 })
   const msg = await page.locator('[data-sonner-toast]').first().textContent()
-  expect(msg).toMatch(/attempt|Request a new PIN/i)
+  // Backend: "Too many wrong attempts. Request a new PIN."
+  expect(msg).toMatch(/Too many|attempt|Request a new PIN/i)
 })

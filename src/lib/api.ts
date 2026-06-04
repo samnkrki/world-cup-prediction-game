@@ -26,8 +26,9 @@ async function request<T>(
       clearToken()
       authExpiredEvent.dispatchEvent(new Event('expired'))
     }
-    const err = await res.json().catch(() => ({ message: res.statusText }))
-    const error = new Error((err as { message?: string }).message ?? res.statusText) as Error & { status: number }
+    const err = await res.json().catch(() => ({} as Record<string, string>))
+    const msg = (err as { message?: string; error?: string }).message ?? (err as { error?: string }).error ?? res.statusText
+    const error = new Error(msg) as Error & { status: number }
     error.status = res.status
     throw error
   }
